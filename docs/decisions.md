@@ -429,8 +429,43 @@ reference, to `enquiry_attribution`. They are read from cookies rather than
 hidden form fields so that the form still needs no script. The table is separate from `enquiries` because that table's
 shape is the contract with henley-utils.
 
-Nothing reads `enquiry_attribution` yet. It exists so that Henley can later
-tell Google which enquiries became real leads, which is the measurement the
-bidding should eventually optimise for: the form event still fires for an
-enquiry the classifier later marks as a sales pitch.
+`enquiry_attribution` exists so that Henley can later tell Google which
+enquiries became real leads, which is the measurement the bidding should
+eventually optimise for: the form event still fires for an enquiry the
+classifier later marks as a sales pitch. Since 9 December 2026 the
+henley-utils lead job also reads it, read-only, to decide whether a real
+person sent an enquiry: see the next section.
+
+## Enquiries the classifier cannot place (2026-12-09)
+
+The henley-utils classifier files an enquiry with too little in it as
+"uncertain", and until 9 December 2026 those went nowhere. People who tick a
+box and leave the message blank land there. Of the 15 enquiries that came from
+a Google ad click between 7 October and 8 December, five were dropped this
+way. Four were added to Salesforce by hand on 9 December, marked unverified;
+the fifth person had also made contact directly and was already there.
+
+**The rule (Scott, 9 December 2026).** An uncertain enquiry goes to Salesforce
+as a lead whose description begins "UNVERIFIED WEBSITE ENQUIRY" when the
+website recorded an ad click with it, or the Analytics cookie came with the
+form, or the phone number is Australian. Otherwise it stays filtered. The
+rule is in `scripts/update/update_salesforce_leads.py` in henley-utils
+(`unverified_reason`), not in the classifier's prompt.
+
+**Why not the tick-boxes.** The first idea was to show the classifier the
+two interest tick-boxes. Of the 239 spam and sales-pitch submissions since
+24 September, 235 had ticked them, so a tick says nothing. The cookie does:
+9 of 190 spam and sales-pitch submissions carried one, against 19 of 20
+genuine leads. Replayed over the 294 submissions since 24 September, the rule
+passes on 6 of 24 uncertain enquiries and none of the spam.
+
+**This makes the two cookies part of a contract.** The receiver must keep
+writing `gclid`, `gcl_aw`, `gcl_gb` and `ga_client` to `enquiry_attribution`
+under those names. A consent banner that withholds the Analytics cookie would
+weaken the rule to the phone number alone.
+
+**Hourly, not nightly.** The same day the lead job gained a run at five past
+each hour from 7 am to 6 pm (`updates/salesforce_leads.sh` in henley-utils).
+Leads had been reaching Salesforce a median of ten hours after the enquiry.
+The 00:30 run is unchanged.
 
