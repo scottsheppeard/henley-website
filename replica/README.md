@@ -62,6 +62,15 @@ its manifest before deliberately replacing the committed export.
     scripts/with-node.sh node replica/console-check.mjs https://dev.thehenley.com.au
     SITE_DIR=replica/site scripts/check-enquiry-flow.sh
 
+The staff training pages (`/training/`, from `public/training/`, not part of
+the export) have their own two checks, for any site:
+
+    scripts/check-training.sh https://dev.thehenley.com.au
+    scripts/with-node.sh node scripts/check-training-walkthrough.mjs https://dev.thehenley.com.au
+
+`docs/decisions.md`, "Staff training pages", says what may and may not go on
+them.
+
 The comparison normally reports `/contact/` at both widths because the
 replacement form is shorter. After Task 11b it can also report pages where the
 retired dev-host image URLs have been restored. Review those restored-image

@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<title>Fire Safety at The Henley — Staff Training Module</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --navy:#1B2A4A; --teal:#2E5E5C; --gold:#C9A84C; --sage:#6B7E6A;
+  --warm:#FAF8F5; --slate:#2A3B3C; --grey:#888888; --lnavy:#E8EBF0;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  font-family:"DM Sans",Arial,sans-serif;color:var(--slate);
+  background:var(--warm);display:flex;flex-direction:column;
+}
+.brandbar{
+  display:flex;justify-content:space-between;align-items:baseline;
+  padding:14px 28px 12px;border-bottom:2px solid var(--gold);background:var(--warm);
+}
+.brandbar .name{font-weight:700;color:var(--navy);font-size:15px;letter-spacing:.04em}
+.brandbar .doc{color:var(--grey);font-size:13px}
+main{flex:1;overflow-y:auto;display:flex;justify-content:center}
+.slide{display:none;width:100%;max-width:860px;padding:40px 28px 60px}
+.slide.active{display:block}
+h1{color:var(--navy);font-size:clamp(28px,4.5vw,42px);line-height:1.12;font-weight:700;margin-bottom:10px}
+h2{color:var(--navy);font-size:clamp(22px,3.4vw,30px);line-height:1.15;font-weight:700;margin-bottom:6px}
+.kicker{color:var(--teal);font-size:17px;margin-bottom:22px}
+p{font-size:16.5px;line-height:1.55;max-width:64ch}
+.note{color:var(--grey);font-size:14px;font-style:italic;margin-top:14px;max-width:64ch}
+
+/* progress + nav */
+.navbar{
+  border-top:1px solid var(--lnavy);background:#fff;
+  padding:12px 28px;display:flex;align-items:center;gap:18px;
+}
+.progress{flex:1;height:6px;background:var(--lnavy);border-radius:3px;overflow:hidden}
+.progress>div{height:100%;background:var(--gold);width:0%;transition:width .3s ease}
+.step{color:var(--grey);font-size:13px;min-width:70px;text-align:center}
+button{font-family:inherit;cursor:pointer}
+.btn{
+  background:var(--teal);color:#fff;border:none;border-radius:6px;
+  padding:11px 26px;font-size:15.5px;font-weight:500;
+}
+.btn:hover{background:#254d4b}
+.btn:disabled{background:#b9c4c3;cursor:not-allowed}
+.btn.ghost{background:transparent;color:var(--teal);border:1.5px solid var(--teal)}
+.btn.ghost:hover{background:var(--lnavy)}
+button:focus-visible,.opt:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.gatehint{color:var(--gold);font-size:13.5px;font-weight:500;margin-left:auto;margin-right:14px}
+
+/* title slide */
+.hero{background:var(--navy);color:#fff;border-radius:10px;padding:44px 40px 40px;margin-bottom:26px}
+.hero h1{color:#fff}
+.hero .rule{height:3px;width:72px;background:var(--gold);margin:18px 0 20px}
+.hero p{color:#dfe4ee;max-width:56ch}
+.field{margin:14px 0}
+.field label{display:block;font-size:14px;font-weight:500;color:var(--navy);margin-bottom:5px}
+.field input{
+  font-family:inherit;font-size:16px;padding:10px 12px;width:100%;max-width:380px;
+  border:1.5px solid var(--lnavy);border-radius:6px;background:#fff;color:var(--slate);
+}
+.field input:focus{border-color:var(--teal)}
+
+/* fact list */
+.fact{border-left:4px solid var(--gold);background:#fff;border-radius:0 8px 8px 0;
+  padding:16px 20px;margin:12px 0;max-width:720px}
+.fact b{color:var(--navy)}
+.fact.big{border-left-color:var(--teal);background:var(--navy);color:#fff}
+.fact.big b{color:var(--gold)}
+
+/* day-night toggle */
+.shift-toggle{display:flex;gap:0;margin:22px 0 18px;border:1.5px solid var(--navy);border-radius:8px;overflow:hidden;width:fit-content}
+.shift-toggle button{border:none;background:#fff;color:var(--navy);padding:12px 22px;font-size:15px;font-weight:500}
+.shift-toggle button.on{background:var(--navy);color:#fff}
+.warden-card{background:#fff;border:1.5px solid var(--lnavy);border-radius:10px;padding:26px 28px;max-width:560px;min-height:150px}
+.warden-card .who{font-size:24px;font-weight:700;color:var(--teal);margin:6px 0}
+.warden-card .when{font-size:14px;color:var(--grey)}
+
+/* RACE tiles */
+.race{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin:24px 0 8px}
+.race .tile{
+  background:#fff;border:1.5px solid var(--lnavy);border-radius:10px;padding:0;
+  text-align:left;overflow:hidden;transition:border-color .2s;
+}
+.race .tile .letter{
+  display:flex;justify-content:space-between;align-items:center;
+  background:var(--navy);color:var(--gold);font-size:44px;font-weight:700;
+  padding:18px 20px 14px;
+}
+.race .tile .letter svg{flex:none}
+.race .tile .word{display:block;padding:12px 20px 6px;font-weight:700;color:var(--navy);font-size:17px}
+.race .tile .detail{display:block;padding:0 20px 16px;font-size:14.5px;line-height:1.45;color:var(--grey)}
+.race .tile:not(.open) .detail{display:none}
+.race .tile:not(.open) .word::after{content:" — tap to reveal";font-weight:400;color:var(--gold);font-size:13px}
+.race .tile.open{border-color:var(--gold)}
+.race .tile.open .detail{color:var(--slate)}
+
+/* reveal list (fight-the-fire) */
+.dont{background:#fff;border:1.5px solid var(--lnavy);border-radius:8px;padding:14px 18px;margin:10px 0;max-width:680px;font-size:15.5px}
+.dont b{color:var(--navy)}
+
+/* colour codes */
+.codes{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:22px 0 8px}
+.code{border:none;border-radius:8px;padding:18px 14px;color:#fff;font-weight:700;font-size:16px;text-align:center;min-height:86px}
+.code small{display:block;font-weight:400;font-size:13.5px;margin-top:7px;opacity:0;transition:opacity .25s}
+.code.flipped small{opacity:1}
+.code:not(.flipped)::after{content:"tap";display:block;font-weight:400;font-size:11px;opacity:.65;margin-top:7px}
+.code.flipped::after{content:none}
+
+/* quiz */
+.qcard{background:#fff;border:1.5px solid var(--lnavy);border-radius:10px;padding:26px 28px;max-width:720px}
+.qnum{color:var(--gold);font-weight:700;font-size:13px;letter-spacing:.06em;margin-bottom:8px}
+.qtext{font-size:18px;font-weight:700;color:var(--navy);margin-bottom:16px;line-height:1.35}
+.opt{
+  display:block;width:100%;text-align:left;background:var(--warm);border:1.5px solid var(--lnavy);
+  border-radius:8px;padding:12px 16px;margin:8px 0;font-size:15.5px;color:var(--slate);
+}
+.opt:hover:not(:disabled){border-color:var(--teal)}
+.opt.correct{background:#eef3ee;border-color:var(--sage);color:var(--navy);font-weight:500}
+.opt.wrong{background:#faf0f0;border-color:#b96a5e}
+.feedback{margin-top:14px;font-size:15px;line-height:1.5;border-radius:8px;padding:13px 16px;display:none}
+.feedback.show{display:block}
+.feedback.good{background:#eef3ee;color:#3d4f3c}
+.feedback.bad{background:#fbf6ec;color:#6e5620}
+
+/* completion */
+.cert{background:#fff;border:2px solid var(--gold);border-radius:10px;padding:36px 38px;max-width:680px}
+.cert .head{font-size:13px;letter-spacing:.08em;color:var(--grey);margin-bottom:4px}
+.cert h2{margin-bottom:2px}
+.cert .rule{height:2px;background:var(--gold);width:64px;margin:16px 0 20px}
+.cert dl{display:grid;grid-template-columns:190px 1fr;row-gap:10px;font-size:15.5px}
+.cert dt{font-weight:700;color:var(--navy)}
+.scorepill{display:inline-block;background:var(--navy);color:var(--gold);font-weight:700;border-radius:20px;padding:6px 18px;font-size:17px;margin:14px 0 4px}
+.assembly-flag{background:#fbf6ec;border:1.5px dashed var(--gold);border-radius:8px;padding:12px 16px;font-size:14.5px;color:#6e5620;max-width:680px;margin-top:14px}
+.signs{display:flex;gap:40px;margin-top:28px}
+.signs div{flex:1;font-size:13px;color:var(--grey)}
+.sigline{display:block;border-bottom:1.5px solid var(--slate);height:34px;margin-bottom:6px}
+.tonecard{display:block;width:100%;max-width:660px;text-align:left;background:#fff;border-radius:10px;padding:20px 24px;margin:14px 0;cursor:pointer;border:2px solid var(--lnavy)}
+.tonecard.alert{border-color:#b06a1f}
+.tonecard.evac{border-color:#8f2f28}
+.tonecard .tname{display:block;font-size:12.5px;font-weight:700;letter-spacing:.12em;margin-bottom:4px}
+.tonecard.alert .tname{color:#b06a1f}
+.tonecard.evac .tname{color:#8f2f28}
+.tonecard .tsound{display:block;font-size:26px;font-weight:700;color:var(--navy);margin-bottom:8px}
+.tonecard .tmean{display:block;font-size:14.5px;line-height:1.5;color:var(--slate)}
+.tonecard .theard{display:block;font-size:13px;font-weight:500;color:var(--gold);margin-top:10px}
+.tonecard.played .theard{color:var(--sage)}
+.photo{width:100%;max-width:420px;display:block;margin:18px 0 6px;border-radius:10px;border:1.5px solid var(--lnavy)}
+.viz{width:100%;max-width:660px;height:auto;display:block;margin:16px 0 6px;background:#fff;border:1.5px solid var(--lnavy);border-radius:10px}
+.vizcap{font-size:13px;color:var(--grey);font-style:italic;margin:0 0 18px;max-width:660px}
+
+@media print{
+  .brandbar,.navbar,.no-print{display:none!important}
+  body{background:#fff}
+  .slide{display:none!important}
+  #s-done{display:block!important;padding-top:10px}
+}
+@media (prefers-reduced-motion:reduce){
+  *{transition:none!important}
+}
+@media (max-width:560px){
+  .cert dl{grid-template-columns:1fr}
+  .slide{padding:26px 18px 48px}
+}
+</style>
+</head>
+<body>
+
+<div class="brandbar">
+  <span class="name">THE HENLEY ON BROADWATER</span>
+  <span class="doc">Fire Safety — Staff Training Module</span>
+</div>
+
+<main>
+
+<!-- 0 · START -->
+<section class="slide active" id="s-start">
+  <div class="hero">
+    <h1>Fire Safety at The Henley</h1>
+    <div class="rule"></div>
+    <p>You are not expected to fight fires or run the evacuation. You are expected to raise the alarm fast, follow your warden, and keep residents safe. This module shows you how, in about ten minutes.</p>
+  </div>
+  <p>Enter your details first — they appear on your completion record at the end.</p>
+  <div class="field"><label for="uname">Your name</label><input id="uname" type="text" autocomplete="off"></div>
+  <div class="field"><label for="udept">Department</label><input id="udept" type="text" autocomplete="off"></div>
+  <p class="note">v1.4 | December 2026 | Source: Fire and Evacuation Plan 2026 (reviewed 16 September 2026). This module delivers your general evacuation instructions under the Building Fire Safety Regulation 2008. Fire warden training is separate.</p>
+</section>
+
+<!-- 1 · YOUR BUILDING -->
+<section class="slide" id="s-building">
+  <h2>Your building</h2>
+  <p class="kicker">Five things about The Henley that generic fire training gets wrong.</p>
+  <div class="fact big"><b>The alarm calls the fire brigade for you.</b> When the fire alarm activates, the fire brigade is automatically notified and responding. You never need to decide whether it is "real enough" to call.</div>
+  <div class="fact"><b>Wardens outrank everyone.</b> In an emergency, warden instructions override the normal management structure. The Chief Warden wears a white helmet; area wardens wear yellow.</div>
+  <div class="fact"><b>Where things are.</b> The Fire Control Room is on Level 1, to the left of the lifts. Use the red WIP fire phone on your floor to speak directly to the Fire Control Room; wardens also communicate by PA and walkie talkie.</div>
+  <div class="fact"><b>If you call 000, say exactly:</b> "The Henley on Broadwater, 70 Marine Parade, Southport." Tell the operator if anyone is trapped and that oxygen is in use in the building.</div>
+  <div class="fact"><b>Safety of people is the priority</b> — not the building.</div>
+</section>
+
+<!-- 1b · ALARM TONES -->
+<section class="slide" id="s-alarm" data-gate="alarm">
+  <h2>What the alarm sounds like</h2>
+  <p class="kicker">The Henley has a two-stage alarm. Tap each tone to hear it - knowing the difference matters at 2am. Volume up.</p>
+  <button class="tonecard alert" onclick="playTone('alert',this)">
+    <span class="tname">STAGE 1 - ALERT</span>
+    <span class="tsound">beep... beep... beep</span>
+    <span class="tmean">A fire alarm has activated somewhere in the building. Stop what you can safely stop, prepare to act, and await instructions from your warden or the PA.</span>
+    <span class="theard">Tap to hear the tone</span>
+  </button>
+  <button class="tonecard evac" onclick="playTone('evac',this)">
+    <span class="tname">STAGE 2 - EVACUATE</span>
+    <span class="tsound">whoop whoop whoop</span>
+    <span class="tmean">Evacuate now. Follow your warden to the nearest fire exit and go to the assembly area. The fire brigade is already on the way.</span>
+    <span class="theard">Tap to hear the tone</span>
+  </button>
+  <p class="note">The real alarm is much louder. These tones are a guide so the sound is familiar, not a surprise.</p>
+</section>
+
+<!-- 2 · WHO IS IN CHARGE -->
+<section class="slide" id="s-warden" data-gate="warden">
+  <h2>Who is in charge?</h2>
+  <p class="kicker">The Chief Fire Warden changes depending on when you are working. Tap both to see.</p>
+  <div class="shift-toggle" role="group" aria-label="Choose a shift">
+    <button id="tg-day" onclick="showShift('day')">Weekday, 6am–2pm</button>
+    <button id="tg-night" onclick="showShift('night')">Afternoons &amp; after hours</button>
+  </div>
+  <div class="warden-card" id="wardencard" aria-live="polite">
+    <div class="when">Tap a shift above</div>
+    <div class="who">Who runs the emergency on your shift?</div>
+  </div>
+  <p class="note">Before your next shift, ask yourself: who is the Chief Fire Warden right now?</p>
+</section>
+
+<!-- 3 · RACE -->
+<section class="slide" id="s-race" data-gate="race">
+  <h2>Your first two minutes: RACE</h2>
+  <p class="kicker">If you discover fire or smoke, these four steps are your job. Tap each letter.</p>
+  <div class="race">
+    <button class="tile" onclick="openTile(this)"><span class="letter">R <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#C9A84C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7" cy="6" r="2.6"/><path d="M7 9v7M4 12h6"/><path d="M13 12h7m0 0-2.6-2.6M20 12l-2.6 2.6"/></svg></span><span class="word">Rescue</span><span class="detail">If safe to do so, move anyone in immediate danger away from the fire: your immediate area first, then adjoining areas. Never endanger yourself.</span></button>
+    <button class="tile" onclick="openTile(this)"><span class="letter">A <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#C9A84C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4a5 5 0 0 0-5 5v4l-2 3h14l-2-3V9a5 5 0 0 0-5-5Z"/><path d="M10 19a2 2 0 0 0 4 0"/></svg></span><span class="word">Alarm</span><span class="detail">Contact Reception: say where the fire is and whether anyone is trapped. Break the glass on a manual call point if one is near. Tell others to move to safety.</span></button>
+    <button class="tile" onclick="openTile(this)"><span class="letter">C <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#C9A84C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="4" width="11" height="16" rx="1"/><circle cx="17.4" cy="12" r="0.9" fill="#C9A84C"/><path d="M2 12h4m0 0-1.8-1.8M6 12l-1.8 1.8"/></svg></span><span class="word">Contain</span><span class="detail">Close doors and windows behind you to slow smoke and fire. Close, never lock. Only fight the fire if you are trained, it is small, and your escape path is clear.</span></button>
+    <button class="tile" onclick="openTile(this)"><span class="letter">E <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#C9A84C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4h9v16h-9"/><path d="M3 12h10m0 0-3-3m3 3-3 3"/></svg></span><span class="word">Evacuate</span><span class="detail">Follow your warden's instructions. Take the nearest fire exit and go to the assembly area - lifts only if the fire service directs it.</span></button>
+  </div>
+  <img class="photo" alt="A manual call point" src="data:image/jpeg;base64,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">
+  <p class="vizcap">A manual call point - on every floor beside the fire hose reel door, beneath the evacuation diagram.</p>
+</section>
+
+<!-- 4 · WHEN NOT TO FIGHT -->
+<section class="slide" id="s-fight">
+  <h2>Fight or leave?</h2>
+  <p class="kicker">Extinguishers are for trained hands and small fires. Do not attempt to fight a fire if any of these is true:</p>
+  <div class="dont"><b>You have not been trained</b> in using an extinguisher.</div>
+  <div class="dont"><b>You do not know what is burning.</b></div>
+  <div class="dont"><b>The fire is spreading quickly</b> or smoke is building — you could inhale toxic smoke.</div>
+  <div class="dont"><b>The fire could block your escape.</b> Plan your way out before anything else, and never put your back to a fire.</div>
+  <div class="dont"><b>Your instincts tell you not to.</b> Trust them.</div>
+  <p style="margin-top:16px"><b style="color:var(--navy)">If a first attempt fails, evacuate immediately.</b> Extinguishers work on PASS — only attempt this if you are trained and the fire is small.</p>
+<svg class="viz" viewBox="0 0 660 200" role="img" aria-label="PASS: pull the pin, aim at the base, squeeze the lever, sweep side to side">
+  <rect width="660" height="200" fill="#fff"/>
+  <line x1="165" y1="16" x2="165" y2="184" stroke="#E8EBF0" stroke-width="1.5"/>
+  <line x1="330" y1="16" x2="330" y2="184" stroke="#E8EBF0" stroke-width="1.5"/>
+  <line x1="495" y1="16" x2="495" y2="184" stroke="#E8EBF0" stroke-width="1.5"/>
+
+  <text x="20" y="46" font-family="DM Sans,Arial" font-size="34" font-weight="700" fill="#C9A84C">P</text>
+  <rect x="58" y="78" width="26" height="58" rx="9" fill="#8f2f28"/><path d="M64 78v-8h14v8" stroke="#2A3B3C" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M84 66h10" stroke="#2A3B3C" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="96" cy="58" r="9" stroke="#1B2A4A" stroke-width="2.5" fill="none"/>
+  <path d="M96 67v-20m0 0-5 5m5-5 5 5" stroke="#2E5E5C" stroke-width="2.5" fill="none" stroke-linecap="round" transform="translate(0,8)"/>
+  <text x="82" y="172" font-family="DM Sans,Arial" font-size="14.5" font-weight="700" fill="#1B2A4A" text-anchor="middle">Pull the pin</text>
+
+  <text x="185" y="46" font-family="DM Sans,Arial" font-size="34" font-weight="700" fill="#C9A84C">A</text>
+  <rect x="223" y="78" width="26" height="58" rx="9" fill="#8f2f28"/><path d="M229 78v-8h14v8" stroke="#2A3B3C" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M249 66h10" stroke="#2A3B3C" stroke-width="3" stroke-linecap="round"/>
+  <path d="M249 84 q30 10 44 44" stroke="#2A3B3C" stroke-width="3" fill="none" stroke-linecap="round"/>
+  <path d="M300 96c-8 12-14 18-14 28a14 14 0 0 0 28 0c0-10-6-16-14-28Z" fill="#b06a1f"/>
+  <path d="M286 136h28" stroke="#2E5E5C" stroke-width="3" stroke-linecap="round"/>
+  <text x="248" y="172" font-family="DM Sans,Arial" font-size="14.5" font-weight="700" fill="#1B2A4A" text-anchor="middle">Aim at the base</text>
+
+  <text x="350" y="46" font-family="DM Sans,Arial" font-size="34" font-weight="700" fill="#C9A84C">S</text>
+  <rect x="388" y="78" width="26" height="58" rx="9" fill="#8f2f28"/><path d="M394 78v-8h14v8" stroke="#2A3B3C" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M414 66h10" stroke="#2A3B3C" stroke-width="3" stroke-linecap="round"/>
+  <path d="M401 52v10m0 0-5-5m5 5 5-5" stroke="#2E5E5C" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+  <text x="412" y="172" font-family="DM Sans,Arial" font-size="14.5" font-weight="700" fill="#1B2A4A" text-anchor="middle">Squeeze the lever</text>
+
+  <text x="515" y="46" font-family="DM Sans,Arial" font-size="34" font-weight="700" fill="#C9A84C">S</text>
+  <rect x="553" y="78" width="26" height="58" rx="9" fill="#8f2f28"/><path d="M559 78v-8h14v8" stroke="#2A3B3C" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M579 66h10" stroke="#2A3B3C" stroke-width="3" stroke-linecap="round"/>
+  <path d="M595 100 a34 34 0 0 1 0 36" stroke="#2E5E5C" stroke-width="3" fill="none" stroke-linecap="round"/>
+  <path d="M595 100l6-6m-6 6 8 1M595 136l6 6m-6-6 8-1" stroke="#2E5E5C" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+  <text x="578" y="172" font-family="DM Sans,Arial" font-size="14.5" font-weight="700" fill="#1B2A4A" text-anchor="middle">Sweep side to side</text>
+</svg>
+<p class="vizcap">PASS — only if you are trained and the fire is small.</p>
+</section>
+
+<!-- 5 · EVACUATION RULES -->
+<section class="slide" id="s-evac">
+  <h2>Evacuation rules</h2>
+  <p class="kicker">Six rules that keep an evacuation at The Henley safe.</p>
+  <div class="fact"><b>Never use the lifts unless the fire service directs it.</b> Otherwise fire exit stairs only - lifts can fail or open onto the fire floor.</div>
+  <div class="fact big"><b>In-unit protection: not everyone evacuates.</b> A resident who cannot manage the stairs and is not directly threatened by the fire stays in their apartment with the door closed. This is a deliberate safety strategy, not a failure to evacuate. Tell your warden who is staying and where.</div>
+<svg class="viz" viewBox="0 0 660 262" role="img" aria-label="In-unit protection: a resident who cannot manage the stairs and is not directly threatened stays in the apartment with the door closed. Do not take them onto the stairs.">
+  <rect width="660" height="262" fill="#fff"/>
+
+  <rect x="14" y="14" width="304" height="200" rx="8" fill="#FAF8F5" stroke="#6B7E6A" stroke-width="2"/>
+  <line x1="26" y1="186" x2="306" y2="186" stroke="#2A3B3C" stroke-width="3" stroke-linecap="round"/>
+  <rect x="112" y="30" width="7" height="66" fill="#2A3B3C"/>
+  <rect x="106" y="96" width="19" height="90" rx="2" fill="#1B2A4A"/>
+  <circle cx="120" cy="142" r="2.6" fill="#C9A84C"/>
+  <g fill="#c7c7c7">
+    <circle cx="52" cy="120" r="11"/><circle cx="66" cy="112" r="14"/><circle cx="80" cy="121" r="10"/>
+    <circle cx="46" cy="70" r="12"/><circle cx="62" cy="62" r="15"/><circle cx="78" cy="71" r="11"/>
+  </g>
+  <rect x="196" y="126" width="14" height="54" rx="7" fill="#E8EBF0"/>
+  <rect x="200" y="142" width="84" height="40" rx="10" fill="#E8EBF0"/>
+  <rect x="270" y="98" width="16" height="84" rx="8" fill="#E8EBF0"/>
+  <circle cx="238" cy="98" r="12" fill="#2E5E5C"/>
+  <rect x="226" y="111" width="24" height="42" rx="11" fill="#2E5E5C"/>
+  <rect x="206" y="140" width="30" height="12" rx="6" fill="#2E5E5C"/>
+  <rect x="204" y="148" width="10" height="36" rx="5" fill="#2E5E5C"/>
+  <circle cx="288" cy="42" r="17" fill="#6B7E6A"/>
+  <path d="M280 42l6 6 11-12" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="166" y="234" font-family="DM Sans,Arial" font-size="13.5" fill="#2A3B3C" text-anchor="middle">Cannot manage stairs + not directly threatened:</text>
+  <text x="166" y="252" font-family="DM Sans,Arial" font-size="13.5" font-weight="700" fill="#1B2A4A" text-anchor="middle">stay in, door closed, tell the warden.</text>
+
+  <rect x="342" y="14" width="304" height="200" rx="8" fill="#FAF8F5" stroke="#8f2f28" stroke-width="2"/>
+  <line x1="354" y1="186" x2="634" y2="186" stroke="#2A3B3C" stroke-width="3" stroke-linecap="round"/>
+  <path d="M380 186 L428 186 L428 156 L476 156 L476 126 L524 126 L524 96 L572 96 L572 66 L612 66 L612 186 Z" fill="#E8EBF0" stroke="#2A3B3C" stroke-width="2" stroke-linejoin="round"/>
+  <circle cx="497" cy="74" r="10" fill="#8f2f28"/>
+  <rect x="488" y="85" width="18" height="29" rx="9" fill="#8f2f28"/>
+  <rect x="489" y="112" width="7" height="14" rx="3" fill="#8f2f28"/>
+  <rect x="499" y="112" width="7" height="14" rx="3" fill="#8f2f28"/>
+  <circle cx="545" cy="45" r="10" fill="#888888"/>
+  <rect x="536" y="56" width="18" height="28" rx="9" fill="#888888"/>
+  <rect x="537" y="82" width="7" height="14" rx="3" fill="#888888"/>
+  <rect x="547" y="82" width="7" height="14" rx="3" fill="#888888"/>
+  <circle cx="614" cy="42" r="17" fill="#8f2f28"/>
+  <path d="M607 35l14 14M621 35l-14 14" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/>
+  <text x="494" y="234" font-family="DM Sans,Arial" font-size="13.5" fill="#2A3B3C" text-anchor="middle">Forcing a stair evacuation puts</text>
+  <text x="494" y="252" font-family="DM Sans,Arial" font-size="13.5" font-weight="700" fill="#8f2f28" text-anchor="middle">both of you at risk.</text>
+</svg>
+  <div class="fact"><b>Helping people who need assistance.</b> Staff assist anyone with mobility or other needs - residents, visitors or contractors - to the nearest safe exit or fire-safe area. The list of residents who require assistance is held in the Fire Control Room.</div>
+  <div class="fact"><b>Watch for visitors and contractors.</b> Stay alert to visitors and contractors in your area, especially anyone with mobility or cognitive needs — they will not know the exits or the assembly area. Guide them out with you.</div>
+  <div class="fact"><b>Sweep as you go.</b> Check toilets, common areas and outdoor spaces as you leave. Close doors behind you.</div>
+  <div class="fact"><b>At the assembly area: report and remain.</b> Report to your warden for roll call and stay put. Residents with cognitive impairment need supervision so they do not re-enter.</div>
+  <div class="fact"><b>Never re-enter the building</b> for any reason until emergency services declare it safe.</div>
+  <div class="fact big"><b>Assembly areas:</b> there are two - Cnr Marine Parade and Welch Street, and Cnr Marine Parade and Marshall Lane. Go to the point your warden directs and report for roll call.</div>
+<svg class="viz" viewBox="0 0 660 370" role="img" aria-label="Schematic map: two assembly points - the corner of Marine Parade and Welch Street, and the corner of Marine Parade and Marshall Lane">
+  <rect width="660" height="370" fill="#FAF8F5"/>
+  <rect x="540" y="0" width="120" height="370" fill="#E8EBF0"/>
+  <path d="M560 70q11-9 22 0t22 0M566 150q11-9 22 0t22 0M558 230q11-9 22 0t22 0M566 310q11-9 22 0t22 0" stroke="#9fb0c9" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+  <text transform="rotate(90 636 185)" x="636" y="185" font-family="DM Sans,Arial" font-size="14" letter-spacing="3" fill="#6b7a94" text-anchor="middle">THE BROADWATER</text>
+
+  <rect x="452" y="0" width="88" height="370" fill="#dcd7cf"/>
+  <line x1="496" y1="0" x2="496" y2="370" stroke="#fff" stroke-width="3" stroke-dasharray="16 13"/>
+  <text transform="rotate(-90 470 185)" x="470" y="185" font-family="DM Sans,Arial" font-size="14" font-weight="700" letter-spacing="2" fill="#1B2A4A" text-anchor="middle">MARINE PARADE</text>
+
+  <rect x="0" y="0" width="452" height="46" fill="#dcd7cf"/>
+  <line x1="0" y1="23" x2="452" y2="23" stroke="#fff" stroke-width="3" stroke-dasharray="16 13"/>
+  <text x="72" y="28" font-family="DM Sans,Arial" font-size="13" font-weight="700" letter-spacing="2" fill="#1B2A4A" text-anchor="middle">MARSHALL LANE</text>
+
+  <rect x="0" y="238" width="452" height="72" fill="#dcd7cf"/>
+  <line x1="0" y1="274" x2="452" y2="274" stroke="#fff" stroke-width="3" stroke-dasharray="16 13"/>
+  <text x="120" y="279" font-family="DM Sans,Arial" font-size="14" font-weight="700" letter-spacing="2" fill="#1B2A4A" text-anchor="middle">WELCH STREET</text>
+
+  <rect x="120" y="62" width="312" height="152" rx="8" fill="#1B2A4A"/>
+  <text x="276" y="130" font-family="DM Sans,Arial" font-size="24" font-weight="700" fill="#FFFFFF" text-anchor="middle">THE HENLEY</text>
+  <text x="276" y="157" font-family="DM Sans,Arial" font-size="14" fill="#C9A84C" text-anchor="middle">70 Marine Parade</text>
+
+  <path d="M400 214v96h-8" stroke="#2E5E5C" stroke-width="3.5" stroke-dasharray="7 7" fill="none"/>
+  <path d="M400 62V42" stroke="#2E5E5C" stroke-width="3.5" stroke-dasharray="7 7" fill="none"/>
+
+  <circle cx="404" cy="336" r="23" fill="#C9A84C"/>
+  <circle cx="396" cy="330" r="4.2" fill="#1B2A4A"/><path d="M396 335v9" stroke="#1B2A4A" stroke-width="3.5" stroke-linecap="round"/>
+  <circle cx="406" cy="328" r="4.2" fill="#1B2A4A"/><path d="M406 333v11" stroke="#1B2A4A" stroke-width="3.5" stroke-linecap="round"/>
+  <circle cx="415" cy="331" r="4.2" fill="#1B2A4A"/><path d="M415 336v8" stroke="#1B2A4A" stroke-width="3.5" stroke-linecap="round"/>
+  <text x="372" y="318" font-family="DM Sans,Arial" font-size="15" font-weight="700" fill="#1B2A4A" text-anchor="end">ASSEMBLY POINT 1</text>
+  <text x="372" y="336" font-family="DM Sans,Arial" font-size="13" fill="#2A3B3C" text-anchor="end">Cnr Marine Parade and Welch Street</text>
+
+  <circle cx="404" cy="23" r="18" fill="#C9A84C"/>
+  <circle cx="398" cy="18" r="3.4" fill="#1B2A4A"/><path d="M398 22v7" stroke="#1B2A4A" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="406" cy="16" r="3.4" fill="#1B2A4A"/><path d="M406 20v9" stroke="#1B2A4A" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="413" cy="19" r="3.4" fill="#1B2A4A"/><path d="M413 23v6" stroke="#1B2A4A" stroke-width="3" stroke-linecap="round"/>
+  <text x="376" y="19" font-family="DM Sans,Arial" font-size="15" font-weight="700" fill="#1B2A4A" text-anchor="end">ASSEMBLY POINT 2</text>
+  <text x="376" y="37" font-family="DM Sans,Arial" font-size="13" fill="#2A3B3C" text-anchor="end">Cnr Marine Parade and Marshall Lane</text>
+
+  <text x="12" y="358" font-family="DM Sans,Arial" font-size="10.5" font-style="italic" fill="#888">Schematic only — not to scale · go where your warden directs</text>
+</svg>
+</section>
+
+
+
+<!-- 7 · PREVENTION -->
+<section class="slide" id="s-prevent">
+  <h2>Everyday prevention: your part</h2>
+  <p class="kicker">Most fire safety happens long before a fire.</p>
+  <div class="fact"><b>Fire doors stay shut.</b> Never wedge or prop one open.</div>
+  <div class="fact"><b>Keep corridors and exits clear</b> of trolleys, deliveries and furniture at all times.</div>
+  <div class="fact"><b>Report it straight away:</b> damaged or discharged extinguishers, blocked exits, prolonged smoke alarm activations.</div>
+  <div class="fact"><b>No build-up.</b> Do not let rubbish or cardboard accumulate. Store flammable liquids properly, in day-use quantities only.</div>
+  <p class="note">Next up: eight quick questions. Any you miss, the module will coach you and let you try again.</p>
+</section>
+
+<!-- 8 · QUIZ -->
+<section class="slide" id="s-quiz" data-gate="quiz">
+  <h2>Check your knowledge</h2>
+  <p class="kicker" id="quizkicker">Question 1 of 8</p>
+  <div class="qcard">
+    <div class="qnum" id="qnum"></div>
+    <div class="qtext" id="qtext"></div>
+    <div id="qopts"></div>
+    <div class="feedback" id="qfb"></div>
+    <div style="margin-top:16px;text-align:right" class="no-print">
+      <button class="btn" id="qnext" style="display:none" onclick="nextQ()">Next question</button>
+    </div>
+  </div>
+</section>
+
+<!-- 9 · DONE -->
+<section class="slide" id="s-done">
+  <div class="cert">
+    <div class="head">THE HENLEY ON BROADWATER</div>
+    <h2>Training record</h2>
+    <div class="rule"></div>
+    <dl>
+      <dt>Team member</dt><dd id="c-name">—</dd>
+      <dt>Department</dt><dd id="c-dept">—</dd>
+      <dt>Instruction type</dt><dd>General evacuation instructions (self-paced module)</dd>
+      <dt>Module version</dt><dd>v1.4 (December 2026)</dd>
+      <dt>Source document</dt><dd>Fire and Evacuation Plan 2026 (reviewed 16 September 2026)</dd>
+      <dt>Date completed</dt><dd id="c-date">—</dd>
+      <dt>Quiz result</dt><dd><span id="c-score">—</span> <span id="c-recheck"></span></dd>
+    </dl>
+    <div class="scorepill" id="c-pill"></div>
+    <p style="margin-top:14px;font-size:14.5px">Email this record to Reception using the button below, or print it and hand it to your Head of Department. Printed copies are countersigned by your HOD and filed with the Quality and Risk Manager on the training register.</p>
+    <div class="signs">
+      <div><span class="sigline"></span>Team member signature</div>
+      <div><span class="sigline"></span>HOD countersign and date</div>
+    </div>
+  </div>
+  <div style="margin-top:20px" class="no-print">
+    <button class="btn" onclick="emailRecord()">Email my record to Reception</button>
+    <button class="btn ghost" onclick="window.print()" style="margin-left:10px">Print this record</button>
+    <button class="btn ghost" onclick="restartQuiz()" style="margin-left:10px">Redo the quiz</button>
+  </div>
+  <p class="note no-print">This module covers your general evacuation instructions. First response instructions (extinguisher and manual call point operation) are delivered separately at induction and refreshed every 2 years.</p>
+</section>
+
+</main>
+
+<div class="navbar no-print">
+  <button class="btn ghost" id="backbtn" onclick="go(-1)">Back</button>
+  <div class="progress"><div id="pbar"></div></div>
+  <span class="step" id="steplabel"></span>
+  <span class="gatehint" id="gatehint"></span>
+  <button class="btn" id="nextbtn" onclick="go(1)">Next</button>
+</div>
+
+<script>
+const slides=[...document.querySelectorAll('.slide')];
+let idx=0;
+const gates={alarm:new Set(),warden:new Set(),race:0,quiz:false};
+const GATE_MSG={
+  start:"Enter your name to begin",
+  alarm:"Play both tones to continue",
+  warden:"Tap both shifts to continue",
+  race:"Reveal all four RACE steps to continue",
+  quiz:"Finish the quiz to see your record"
+};
+
+function gateSatisfied(){
+  const s=slides[idx];
+  if(s.id==='s-start') return document.getElementById('uname').value.trim().length>0;
+  const g=s.dataset.gate;
+  if(!g) return true;
+  if(g==='alarm') return gates.alarm.size===2;
+  if(g==='warden') return gates.warden.size===2;
+  if(g==='race') return gates.race===4;
+  if(g==='quiz') return gates.quiz;
+  return true;
+}
+function refresh(){
+  slides.forEach((s,i)=>s.classList.toggle('active',i===idx));
+  document.getElementById('pbar').style.width=(idx/(slides.length-1)*100)+'%';
+  document.getElementById('steplabel').textContent=(idx+1)+' / '+slides.length;
+  document.getElementById('backbtn').style.visibility=idx===0?'hidden':'visible';
+  const last=idx===slides.length-1;
+  document.getElementById('nextbtn').style.display=last?'none':'inline-block';
+  updateGateUI();
+  document.querySelector('main').scrollTop=0;
+}
+function updateGateUI(){
+  const ok=gateSatisfied();
+  document.getElementById('nextbtn').disabled=!ok;
+  const s=slides[idx];
+  const key=s.id==='s-start'?'start':s.dataset.gate;
+  document.getElementById('gatehint').textContent=(!ok&&key)?GATE_MSG[key]||'':'';
+}
+function go(d){
+  if(d>0&&!gateSatisfied())return;
+  idx=Math.min(Math.max(idx+d,0),slides.length-1);
+  refresh();
+}
+document.getElementById('uname').addEventListener('input',updateGateUI);
+
+let AC;
+function playTone(kind,btn){
+  try{
+    AC=AC||new (window.AudioContext||window.webkitAudioContext)();
+    if(AC.state==='suspended')AC.resume();
+    const t0=AC.currentTime+0.05;
+    if(kind==='alert'){
+      for(let i=0;i<4;i++){
+        const o=AC.createOscillator(),g=AC.createGain();
+        o.type='square';o.frequency.value=520;
+        g.gain.setValueAtTime(0.0001,t0+i*1.0);
+        g.gain.exponentialRampToValueAtTime(0.15,t0+i*1.0+0.03);
+        g.gain.setValueAtTime(0.15,t0+i*1.0+0.55);
+        g.gain.exponentialRampToValueAtTime(0.0001,t0+i*1.0+0.62);
+        o.connect(g).connect(AC.destination);
+        o.start(t0+i*1.0);o.stop(t0+i*1.0+0.7);
+      }
+    }else{
+      for(let i=0;i<3;i++){
+        const o=AC.createOscillator(),g=AC.createGain();
+        o.type='sawtooth';
+        o.frequency.setValueAtTime(500,t0+i*1.05);
+        o.frequency.exponentialRampToValueAtTime(1200,t0+i*1.05+0.85);
+        g.gain.setValueAtTime(0.0001,t0+i*1.05);
+        g.gain.exponentialRampToValueAtTime(0.13,t0+i*1.05+0.05);
+        g.gain.setValueAtTime(0.13,t0+i*1.05+0.85);
+        g.gain.exponentialRampToValueAtTime(0.0001,t0+i*1.05+0.95);
+        o.connect(g).connect(AC.destination);
+        o.start(t0+i*1.05);o.stop(t0+i*1.05+1.0);
+      }
+    }
+  }catch(e){}
+  gates.alarm.add(kind);
+  btn.classList.add('played');
+  btn.querySelector('.theard').textContent='Heard it \u2713';
+  updateGateUI();
+}
+function showShift(which){
+  gates.warden.add(which);
+  document.getElementById('tg-day').classList.toggle('on',which==='day');
+  document.getElementById('tg-night').classList.toggle('on',which==='night');
+  const c=document.getElementById('wardencard');
+  if(which==='day'){
+    c.innerHTML='<div class="when">Monday to Friday, 6am to 2pm</div><div class="who">The Maintenance Officer</div><p style="font-size:14.5px">Runs the emergency from the fire panel and delegates staff to their roles.</p>';
+  }else{
+    c.innerHTML='<div class="when">Afternoons, nights, weekends and public holidays</div><div class="who">The RN on duty</div><p style="font-size:14.5px">The person in charge changes at 2pm. On an afternoon, night, weekend or public holiday shift, the RN on duty is the Chief Fire Warden.</p>';
+  }
+  updateGateUI();
+}
+function openTile(t){
+  if(!t.classList.contains('open')){t.classList.add('open');gates.race++;}
+  updateGateUI();
+}
+
+/* ---- quiz ---- */
+const QUIZ=[
+ {q:"The fire alarm activates. What is true about the fire brigade?",
+  o:["They are only called if the Chief Fire Warden confirms a real fire","They are automatically notified and responding","Reception decides whether to call them"],a:1,
+  c:"The Henley's alarm system automatically notifies the fire brigade — they are already responding."},
+ {q:"It is 9pm on a Saturday. Who is the Chief Fire Warden?",
+  o:["The Maintenance Officer","The General Manager","The RN on duty"],a:2,
+  c:"Afternoons, nights, weekends and public holidays, the RN on duty is the Chief Fire Warden."},
+ {q:"What does RACE stand for?",
+  o:["Rescue, Alarm, Contain, Evacuate","Run, Alert, Call, Exit","Rescue, Assess, Call, Extinguish"],a:0,
+  c:"Rescue anyone in immediate danger, raise the Alarm, Contain by closing doors, then Evacuate."},
+ {q:"A resident on an upper floor cannot manage the stairs and is not directly threatened by the fire. What should happen?",
+  o:["Two staff carry them down the fire stairs immediately","They remain in their apartment with the door closed, and the warden is told","They wait by the lifts for assistance"],a:1,
+  c:"This is in-unit protection — a deliberate safety strategy at The Henley. Closed door, warden informed."},
+ {q:"Can you use the lifts during a fire evacuation?",
+  o:["Yes, if you are assisting a resident","Yes, if the fire is on another floor","Not unless the fire service directs it — otherwise fire exit stairs"],a:2,
+  c:"Lifts only if the fire service directs it. Otherwise fire exit stairs only — lifts can fail or open onto the fire floor."},
+ {q:"Where are the assembly points?",
+  o:["The main reception","Cnr Marine Parade and Welch Street, or Cnr Marine Parade and Marshall Lane","The basement carpark"],a:1,
+  c:"Two points - Cnr Marine Parade and Welch Street, and Cnr Marine Parade and Marshall Lane. Go to the one your warden directs."},
+ {q:"You have evacuated to the assembly area and remember your phone is inside. What do you do?",
+  o:["Go back quickly — personal items are allowed","Ask a warden to retrieve it","Stay at the assembly area — nobody re-enters until emergency services say it is safe"],a:2,
+  c:"Report and remain. Nobody re-enters the building for any reason until it is declared safe."},
+ {q:"When should you NOT attempt to fight a fire?",
+  o:["Only when it is larger than a bin fire","If you are untrained, unsure what is burning, smoke is building, or it could block your escape","Never — staff must always attempt to extinguish first"],a:1,
+  c:"Untrained, unknown fuel, building smoke, or a threatened escape route — leave it and evacuate."}
+];
+let qi=0,score=0,firstTryMisses=0,answered=false;
+function renderQ(){
+  answered=false;
+  document.getElementById('quizkicker').textContent='Question '+(qi+1)+' of '+QUIZ.length;
+  document.getElementById('qnum').textContent='QUESTION '+(qi+1);
+  document.getElementById('qtext').textContent=QUIZ[qi].q;
+  const box=document.getElementById('qopts');box.innerHTML='';
+  const order=QUIZ[qi].o.map((_,i)=>i).sort(()=>Math.random()-0.5);
+  order.forEach(i=>{
+    const b=document.createElement('button');
+    b.className='opt';b.textContent=QUIZ[qi].o[i];b.dataset.i=i;b.onclick=()=>answer(i,b);
+    box.appendChild(b);
+  });
+  const fb=document.getElementById('qfb');fb.className='feedback';fb.textContent='';
+  document.getElementById('qnext').style.display='none';
+}
+function answer(i,btn){
+  if(answered)return;
+  answered=true;
+  const q=QUIZ[qi];
+  const opts=[...document.querySelectorAll('#qopts .opt')];
+  opts.forEach(o=>o.disabled=true);
+  const fb=document.getElementById('qfb');
+  if(i===q.a){
+    btn.classList.add('correct');score++;
+    fb.className='feedback show good';fb.textContent='Correct. '+q.c;
+  }else{
+    btn.classList.add('wrong');
+    const right=document.querySelector('#qopts .opt[data-i="'+q.a+'"]');
+    if(right)right.classList.add('correct');
+    firstTryMisses++;
+    fb.className='feedback show bad';fb.textContent='Not quite. '+q.c;
+  }
+  const nx=document.getElementById('qnext');
+  nx.textContent=qi===QUIZ.length-1?'See your record':'Next question';
+  nx.style.display='inline-block';
+}
+function nextQ(){
+  if(qi<QUIZ.length-1){qi++;renderQ();}
+  else{finishQuiz();}
+}
+function finishQuiz(){
+  gates.quiz=true;
+  document.getElementById('c-name').textContent=document.getElementById('uname').value.trim()||'—';
+  document.getElementById('c-dept').textContent=document.getElementById('udept').value.trim()||'—';
+  document.getElementById('c-date').textContent=new Date().toLocaleDateString('en-AU',{day:'numeric',month:'long',year:'numeric'});
+  document.getElementById('c-score').textContent=score+' / '+QUIZ.length+' first attempt';
+  document.getElementById('c-recheck').textContent=firstTryMisses>0?'(coached and corrected in-module)':'';
+  document.getElementById('c-pill').textContent=score===QUIZ.length?'All 8 correct':'Completed with coaching';
+  idx=slides.length-1;refresh();
+}
+function emailRecord(){
+  const name=document.getElementById('uname').value.trim()||'(name not entered)';
+  const dept=document.getElementById('udept').value.trim()||'(not entered)';
+  const date=document.getElementById('c-date').textContent;
+  const result=document.getElementById('c-score').textContent+' '+document.getElementById('c-recheck').textContent;
+  const subject='Fire safety training record - '+name;
+  const body='FIRE SAFETY TRAINING RECORD - The Henley on Broadwater\n\n'
+    +'Team member: '+name+'\n'
+    +'Department: '+dept+'\n'
+    +'Instruction type: General evacuation instructions (self-paced module)\n'
+    +'Module version: v1.4 (December 2026)\n'
+    +'Source document: Fire and Evacuation Plan 2026 (reviewed 16 September 2026)\n'
+    +'Date completed: '+date+'\n'
+    +'Quiz result: '+result.trim()+'\n\n'
+    +'Please file on the training register (Quality and Risk Manager).';
+  window.location.href='mailto:reception@thehenley.com.au?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body);
+}
+function restartQuiz(){
+  qi=0;score=0;firstTryMisses=0;gates.quiz=false;
+  idx=slides.indexOf(document.getElementById('s-quiz'));
+  renderQ();refresh();
+}
+renderQ();refresh();
+</script>
+</body>
+</html>

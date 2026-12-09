@@ -471,3 +471,79 @@ each hour from 7 am to 6 pm (`updates/salesforce_leads.sh` in henley-utils).
 Leads had been reaching Salesforce a median of ten hours after the enquiry.
 The 00:30 run is unchanged.
 
+
+## Staff training pages (2026-12-09)
+
+**`/training/<module>/` is public, unlinked and noindex. The files are
+`public/training/`, and one nginx file, `deploy/training.conf`, serves them
+from both sites.** The first module is `/training/fire/`: the General
+Manager's fire safety module v1.4, emailed 7 December 2026 and published the
+same day at his request.
+
+**Why public.** The audience includes care and kitchen staff with no Henley
+login, on shared desktops and their own phones (agreed with the General
+Manager, 8 September 2026). A sign-in would lock them out.
+
+**Unlinked is not secret, so nothing internal goes on these pages (Scott,
+9 December 2026).** No staff or resident names, no internal extension numbers
+and nothing that says where to find them. The emailed module had no names. It
+did give Reception's extension in the RACE "Alarm" step, and its photo showed
+the Level 2 evacuation diagram above the call point. The public copy differs
+from the emailed file in exactly three ways: the extension number is gone
+("Contact Reception: say where the fire is…"), the photo is cropped to the
+call point, and a robots meta tag is added. The General Manager has been told
+and asked how staff should be pointed to the number (Review Desk, To send
+`gm-2026-12-09-fire-training-live`). Still on the page, for his judgement:
+where the Fire Control Room is, who is Chief Fire Warden on each shift, and
+the line saying the list of residents who need assistance is held in the Fire
+Control Room.
+
+**Its own Content-Security-Policy.** A module is one file of inline script,
+inline style and inline handlers, which the redesign's policy will not allow,
+and it needs none of the analytics hosts the replica's policy allows. So
+`training.conf` starts from `default-src 'none'` and adds only inline script
+and style, Google Fonts and `data:` images. `connect-src 'none'`: the page
+cannot call anywhere.
+
+**Surviving the redesign.** Astro copies `public/` into its build, and both
+nginx configs include `training.conf`. `replica/tests/test_training.py` fails
+if either site drops it.
+
+**Records are the General Manager's process, not ours yet.** The last screen
+has a `mailto:` link to Reception with the record filled in, and a print
+button with signature lines for the Head of Department. The page sends
+nothing and stores nothing. Known limits: on a device with no mail program
+the button does nothing; the sender can edit the record; every check runs in
+the browser, so the record is a self-declaration; the quiz has no pass mark.
+
+**Deferred until after the Christmas break (Scott, 9 December 2026):
+capturing completions ourselves.** The outline, so it is not rediscovered:
+
+- A second endpoint on the enquiry receiver, with its own table and its own
+  limits. Staff on site share one public address, so the enquiry form's three
+  an hour would block them, and a shared daily cap would let training traffic
+  shut out real enquiries.
+- It stores what was typed and always gives the same answer. It holds no
+  staff list and looks nothing up, so neither the answer nor its timing can
+  tell a visitor whether a name belongs to a staff member. The cost: someone
+  who mistypes their name is also told "recorded", so the review list has to
+  catch them.
+- An inside job loads Keystone. `core.staff_credentials` and the
+  `fire_evacuation_training` type already exist (keystone migration 0045).
+  Keystone's rule is that nothing fuzzy writes a staff record: a unique exact
+  name match becomes a `pending` credential, everything else goes to a review
+  list, and the notification carries a count, never the typed text. No AI in
+  the first build.
+- Blocked on staff data reaching Keystone production (keystone stream
+  `staff-registry-sync`).
+- Forgery is the open weakness, not leakage: anyone can type a real name. A
+  staff code in the link, checked by the loader, and `pending` until a
+  manager verifies.
+
+**Checks.** `scripts/check-training.sh <site>` for the headers and for
+anything linking to it; `scripts/check-training-walkthrough.mjs <site>` takes
+the module from name to record in a browser and fails on any policy violation.
+
+**Source of the public copy.** The mail connector would not hand over the
+attachment as a file, so the copy was built from the text it returned. The
+walkthrough is the evidence that it is whole.

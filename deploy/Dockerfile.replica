@@ -24,7 +24,11 @@ COPY deploy/nginx.replica.conf /etc/nginx/nginx.conf
 COPY deploy/redirects.conf deploy/redirects-map.conf /etc/nginx/conf.d/
 COPY deploy/security-headers.replica.conf /etc/nginx/conf.d/security-headers.conf
 COPY deploy/robots-tag.${SITE_ENV}.conf /etc/nginx/conf.d/robots-tag.conf
+COPY deploy/training.conf /etc/nginx/conf.d/training.conf
 COPY replica/site /usr/share/nginx/html
+# Staff training pages (/training/). Not part of the export: they live in
+# public/ so the redesign's build carries the same files.
+COPY public/training /usr/share/nginx/html/training
 
 # Fail the build rather than the deploy if the config is malformed. `nginx -t`
 # creates the pid file as root; left behind, the runtime user cannot open it.

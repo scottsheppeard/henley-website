@@ -35,7 +35,7 @@ RUN rm -f /etc/nginx/conf.d/default.conf \
  && chown -R nginx:nginx /var/cache/nginx
 
 COPY deploy/nginx.conf /etc/nginx/nginx.conf
-COPY deploy/redirects.conf deploy/redirects-map.conf deploy/security-headers.conf /etc/nginx/conf.d/
+COPY deploy/redirects.conf deploy/redirects-map.conf deploy/security-headers.conf deploy/training.conf /etc/nginx/conf.d/
 COPY --from=build /app/dist /usr/share/nginx/html
 
 # Fail the build rather than the deploy if the config is malformed.
