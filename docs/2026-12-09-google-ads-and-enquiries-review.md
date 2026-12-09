@@ -165,8 +165,9 @@ Ours:
 
 - Read Ads Diagnostics again for "PD* Enquiry Form" and confirm enhanced
   conversions coverage held after the 9 December changes. The first enquiry
-  from an ad click under the new settings arrived at 8:02 am that day. This
-  is on the Review Desk task list.
+  from an ad click under the new settings arrived at 8:02 am that day.
+  Review Desk task 34, due back on 14 December, holds the prompt for the
+  browser session.
 - Build the internal funnel report: a nightly read-only copy of Salesforce in
   Keystone, joined to the click record and to ad cost. Review Desk task 32.
   Sending "kept lead" or "tour" back to Google is a later question; the
