@@ -9,6 +9,14 @@ Written from the server-side session after reviewing ten screenshots Scott
 took on 7 October 2026, decoding the tag container Google currently serves
 for the site, and reading the September email thread with Pup Digital.
 
+## Status, 9 December 2026
+
+What remained of this file was done on 8 and 9 December: Pup's access (B0),
+Search Console by DNS (B5) and the Google Ads questions in A4. The record of
+that work, of the Ads account review and of what is still open is
+[the 9 December review](2026-12-09-google-ads-and-enquiries-review.md). Read
+that first; the rest of this file is kept as the brief it was.
+
 ## Status, 7 October 2026 (later the same day)
 
 Most of this file was overtaken within hours, and no browser session ran it.
