@@ -443,7 +443,9 @@ The henley-utils classifier files an enquiry with too little in it as
 box and leave the message blank land there. Of the 15 enquiries that came from
 a Google ad click between 7 October and 8 December, five were dropped this
 way. Four were added to Salesforce by hand on 9 December, marked unverified;
-the fifth person had also made contact directly and was already there.
+the fifth person had also made contact directly and was already there. A
+sixth, from 3 October (before click recording began, Australian phone
+number), was found by replaying the rule below and added the same day.
 
 **The rule (Scott, 9 December 2026).** An uncertain enquiry goes to Salesforce
 as a lead whose description begins "UNVERIFIED WEBSITE ENQUIRY" when the
