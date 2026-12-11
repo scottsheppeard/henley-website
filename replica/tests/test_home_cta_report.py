@@ -77,6 +77,11 @@ def visitor(variant: str, number: int) -> str:
     return f"{variant}{number:021d}"
 
 
+def journey(report, variant: str, who: str, *events: str) -> list:
+    """One visitor's hits, a minute apart, from T0."""
+    return [report.Hit(T0 + timedelta(minutes=n), variant, event, who, "/") for n, event in enumerate(events)]
+
+
 def side(report, variant: str, seen: int, reached: int) -> list:
     """`seen` visitors who saw `variant`'s home page; the first `reached` of them called."""
     hits = []
@@ -182,6 +187,12 @@ def test_rejects_what_is_not_this_tests_beacon(report, line):
     "Python-urllib/3.11",
     "curl/8.4.0",
     "CURL/7.88",
+    # Page-speed testers: they load the page as a browser would, tracker and all.
+    "Mozilla/5.0 (Linux; Android 11; moto g power (2022)) AppleWebKit/537.36 (KHTML, like Gecko) "
+    "Chrome/119.0.0.0 Mobile Safari/537.36 Chrome-Lighthouse",
+    "Serf/1.3.9 (mod_pagespeed/1.13.35.2-0)",
+    "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 "
+    "Safari/537.36 GTmetrix",
 ])
 def test_robots_are_left_out(report, tmp_path, agent):
     files = [write_log(tmp_path, [beacon("a", visitor=visitor("a", 1), agent=agent),
@@ -336,7 +347,7 @@ def test_counts_each_visitor_once_per_event_among_those_who_saw_the_home_page(re
     counts = report.tally(hits, START)
     assert counts.visitors["a"] == {"view": 4, "reached": 1, "call": 1, "form_seen": 0, "enquiry": 0, "cta": 0}
     assert counts.visitors["b"] == {"view": 5, "reached": 3, "call": 1, "form_seen": 2, "enquiry": 1, "cta": 2}
-    assert counts.without_view == 1
+    assert counts.without_view == {"a": 0, "b": 1}
 
     text = "\n".join(report.results(counts))
     assert re.search(r"Saw the home page\s+4\s+5\b", text)
@@ -349,6 +360,99 @@ def test_counts_each_visitor_once_per_event_among_those_who_saw_the_home_page(re
     # [[1, 3], [3, 2]]: weights 5, 40, 60, 20, 1 over C(9, 4) = 126; those
     # no larger than 40 sum to 66, and 66 / 126 = 0.52.
     assert "p = 0.52" in text
+    assert "Not counted: 0 visitors on A and 1 on B with no home page view in these dates." in text
+
+
+def test_not_counted_is_given_per_side(report):
+    # Each visitor's side is the side of their hits, as for those counted.
+    hits = [
+        *journey(report, "a", visitor("a", 1), "view"),
+        *journey(report, "b", visitor("b", 1), "view"),
+        *journey(report, "a", visitor("a", 2), "form_seen", "reached"),
+        *journey(report, "a", visitor("a", 3), "cta"),
+        *journey(report, "b", visitor("b", 2), "call", "reached"),
+    ]
+    counts = report.tally(hits, START)
+    assert counts.without_view == {"a": 2, "b": 1}
+    assert "Not counted: 2 visitors on A and 1 on B with no home page view in these dates." in report.results(counts)
+    # And no line at all when there are none.
+    counts = report.tally(hits[:2], START)
+    assert not any(line.startswith("Not counted") for line in report.results(counts))
+
+
+@pytest.mark.parametrize("event", ["call", "form_seen", "enquiry"])
+def test_a_lost_reached_beacon_does_not_lose_the_reach(report, event):
+    # The tracker sends reached with the first call, form_seen or enquiry. If
+    # that one beacon is lost, the visitor's other hits still show they reached.
+    hits = [
+        *journey(report, "b", visitor("b", 1), "view", event),
+        *journey(report, "b", visitor("b", 2), "view", "cta"),
+        *journey(report, "b", visitor("b", 3), "view"),
+        *journey(report, "a", visitor("a", 1), "view", event, "reached"),
+    ]
+    counts = report.tally(hits, START)
+    assert counts.visitors["b"]["reached"] == 1
+    assert counts.visitors["a"]["reached"] == 1
+    text = "\n".join(report.results(counts))
+    assert re.search(r"Reached a way to enquire\s+1\s+1\n  as a share of those who saw it\s+100\.0%\s+33\.3%", text)
+
+
+def test_a_visitor_first_seen_before_the_start_is_counted_by_their_hits_from_the_start(report):
+    # Intended: hits from before --since are not part of the test, so a
+    # visitor seen on A before the start and on B from it is counted on B,
+    # not as mixed. (Within the test the server keeps a visitor on one side;
+    # before it, dev or a preview could have put them on the other.)
+    who = visitor("x", 1)
+    hits = [
+        report.Hit(START - timedelta(hours=1), "a", "view", who, "/"),
+        report.Hit(START - timedelta(minutes=30), "a", "call", who, "/"),
+        *journey(report, "b", who, "view", "form_seen", "reached"),
+    ]
+    counts = report.tally(hits, START)
+    assert counts.mixed == 0
+    assert counts.visitors["a"] == dict.fromkeys(report.EVENTS, 0)
+    assert (counts.visitors["b"]["view"], counts.visitors["b"]["reached"], counts.visitors["b"]["call"]) == (1, 1, 0)
+
+
+SECOND_MEASURE_NOTE = (
+    "Seeing the enquiry form counts as reaching a way to enquire, and following either version's button "
+    "brings the form into view, so \"Tapped a phone link or sent an enquiry\" shows the visitors who went "
+    "further.")
+
+
+def test_a_second_measure_counts_who_tapped_a_phone_link_or_sent_an_enquiry(report):
+    hits = [
+        *journey(report, "a", visitor("a", 1), "view", "call", "reached"),
+        *journey(report, "a", visitor("a", 2), "view", "form_seen", "reached"),
+        *journey(report, "a", visitor("a", 3), "view"),
+        *journey(report, "a", visitor("a", 4), "view", "form_seen", "reached", "enquiry", "call", "call"),
+        *journey(report, "b", visitor("b", 1), "view", "cta", "form_seen", "reached", "enquiry"),
+        *journey(report, "b", visitor("b", 2), "view", "cta", "form_seen", "reached"),
+        *journey(report, "b", visitor("b", 3), "view"),
+        # Not among those who saw the home page: in neither count.
+        *journey(report, "b", visitor("b", 4), "call", "reached"),
+    ]
+    counts = report.tally(hits, START)
+    assert counts.further == {"a": 2, "b": 1}
+    lines = report.results(counts)
+    text = "\n".join(lines)
+    assert re.search(r"Reached a way to enquire\s+3\s+2\n"
+                     r"  as a share of those who saw it\s+75\.0%\s+66\.7%\n"
+                     r"Tapped a phone link or sent an enquiry\s+2\s+1\n"
+                     r"  as a share of those who saw it\s+50\.0%\s+33\.3%\n"
+                     r"Clicked a phone link\s+2\s+0\n", text)
+    # Counts and shares only: one interval and one p, both for the first measure.
+    assert text.count("95% interval") == 1 and text.count("p = ") == 1
+    # Last, under the verdict, why the row is there.
+    assert lines[-2:] == ["", SECOND_MEASURE_NOTE]
+    assert lines[-3] == report.conclusion(counts)[-1]
+
+
+def test_the_second_measure_is_beside_analytics_without_a_column_of_its_own(report):
+    counts = report.tally(journey(report, "a", visitor("a", 1), "view", "call", "reached"), START)
+    text = "\n".join(report.results(counts, {("a", "call"): (1, 1)}))
+    assert re.search(r"Tapped a phone link or sent an enquiry\s+1\s+0\n", text)
+    assert re.search(r"Clicked a phone link\s+1\s+0\s+1 \(1\)\s+0 \(0\)\n", text)
 
 
 # Statistics, against values worked out elsewhere
@@ -389,6 +493,7 @@ def test_fisher_exact_stays_a_probability_and_ignores_which_side_is_which(report
     ((0, 10), (0, 10), -0.2775, 0.2775),
     ((10, 10), (0, 20), 0.6791, 1.0000),
     ((10, 10), (0, 10), 0.6075, 1.0000),
+    ((6, 7), (2, 7), 0.0582, 0.8062),
 ])
 def test_difference_interval_against_newcombe(report, b, a, low, high):
     found = report.difference_interval(*a, *b)
@@ -487,6 +592,9 @@ def test_enough_visitors_and_no_difference_bounds_b_by_the_interval(report):
 
 
 KEEP_RUNNING = "Keep the test running to the end of its four weeks, then look again."
+FOUR_WEEKS_UP = ("The four weeks are up and the result is still on the borderline, so there is no reliable "
+                 "difference to act on: keep whichever version is preferred on other grounds, or run the "
+                 "test longer.")
 NO_DIFFERENCE = "No reliable difference yet: the gap between A and B is small enough to be chance."
 
 
@@ -536,6 +644,57 @@ def test_a_borderline_lean_asks_for_the_full_four_weeks(report, table, interval,
     assert interval in text and p in text
     assert sentences == [borderline("B"), KEEP_RUNNING]
     assert "reliably ahead" not in text and "chance" not in " ".join(sentences)
+
+
+@pytest.mark.parametrize("reached_a, seen_a, reached_b, seen_b, leader", [
+    (4, 30, 0, 32, "A"), (2, 100, 9, 100, "B"), (3, 72, 10, 72, "B"),
+])
+def test_after_the_four_weeks_a_borderline_result_is_nothing_to_act_on(
+        report, reached_a, seen_a, reached_b, seen_b, leader):
+    counts = report.tally(side(report, "a", seen_a, reached_a) + side(report, "b", seen_b, reached_b), START)
+    assert report.conclusion(counts) == [borderline(leader), KEEP_RUNNING]
+    assert report.conclusion(counts, four_weeks_up=True) == [borderline(leader), FOUR_WEEKS_UP]
+    lines = report.results(counts, four_weeks_up=True)
+    assert lines[-4:] == [borderline(leader), FOUR_WEEKS_UP, "", SECOND_MEASURE_NOTE]
+
+
+def test_the_header_gives_the_four_week_end_and_the_verdict_follows_the_clock(report, tmp_path, capsys, monkeypatch):
+    # 3 of 72 against 10 of 72: on the borderline, leaning towards B.
+    lines = []
+    for variant, seen, reached in (("a", 72, 3), ("b", 72, 10)):
+        for number in range(seen):
+            who = visitor(variant, number)
+            lines.append(beacon(variant, "view", who, when="15/Dec/2026:01:00:00 +0000"))
+            if number < reached:
+                lines.append(beacon(variant, "call", who, when="15/Dec/2026:01:01:00 +0000"))
+                lines.append(beacon(variant, "reached", who, when="15/Dec/2026:01:01:00 +0000"))
+    write_log(tmp_path / "logs", lines)
+    arguments = ["--since", "2026-12-14", "--logs", str(tmp_path / "logs"), "--no-store"]
+
+    # The last second of the four weeks, Brisbane time (--since plus 28 days
+    # is the first day after them), and the first second after.
+    monkeypatch.setattr(report, "now", lambda: datetime(2027, 1, 10, 23, 59, 59, tzinfo=BRISBANE))
+    out = run(report, capsys, *arguments)
+    assert out.splitlines()[:2] == [
+        'Home page test "home-cta", from Monday 14 December 2026 (Brisbane time)',
+        "Its four weeks are up on Monday 11 January 2027.",
+    ]
+    assert borderline("B") in out and KEEP_RUNNING in out and FOUR_WEEKS_UP not in out
+
+    monkeypatch.setattr(report, "now", lambda: datetime(2027, 1, 11, tzinfo=BRISBANE))
+    out = run(report, capsys, *arguments)
+    assert out.splitlines()[1] == "Its four weeks were up on Monday 11 January 2027."
+    assert borderline("B") in out and FOUR_WEEKS_UP in out and KEEP_RUNNING not in out
+
+
+def test_b_minus_a_is_the_difference_between_the_two_printed_rates(report):
+    # 1 of 30 and 2 of 30 print as 3.3% and 6.7%, 3.4 points apart as printed,
+    # though the difference itself, 3.33..., would print as 3.3.
+    text, _ = compared(report, 1, 30, 2, 30)
+    assert re.search(r"as a share of those who saw it\s+3\.3%\s+6\.7%\n", text)
+    assert "B minus A: +3.4 points, and the true difference" in text
+    # The interval is still the difference's own, unrounded.
+    assert re.search(r"likely between -[\d.]+ points and \+[\d.]+ points", text)
 
 
 def test_a_doubling_is_judged_as_printed(report):
@@ -610,6 +769,9 @@ def test_the_sentences_never_contradict_the_numbers_above_them(report):
             counts.visitors["a"].update(view=seen_a, reached=reached_a)
             counts.visitors["b"].update(view=seen_b, reached=reached_b)
             lines = report.results(counts)
+            # The report ends with why the second measure is there.
+            assert lines[-2:] == ["", SECOND_MEASURE_NOTE]
+            lines = lines[:-2]
             gap = len(lines) - 1 - lines[::-1].index("")
             verdict, *rest = lines[gap + 1:]
             text = "\n".join(lines)
@@ -619,6 +781,11 @@ def test_the_sentences_never_contradict_the_numbers_above_them(report):
             rate_a, rate_b = map(float, re.search(r"as a share[^\n]*?(\d+\.\d)%\s+(\d+\.\d)%", text).groups())
             low, high = map(float, re.search(
                 r"likely between (0\.0|[+-]\d+\.\d) points and (0\.0|[+-]\d+\.\d) points", text).groups())
+            # B minus A is the difference between the two rates as printed,
+            # and sits inside the interval printed beside it.
+            difference = float(re.search(r"B minus A: (0\.0|[+-]\d+\.\d) points", text)[1])
+            assert difference == round(rate_b - rate_a, 1), case
+            assert low <= difference <= high, case
             shown_p = re.search(r"p = (less than 0\.001|\S+) \(", text)[1]
             p = report.fisher_exact([[reached_a, seen_a - reached_a], [reached_b, seen_b - reached_b]])
             if shown_p != "less than 0.001":
@@ -646,6 +813,12 @@ def test_the_sentences_never_contradict_the_numbers_above_them(report):
                 assert verdict == NO_DIFFERENCE, case
                 branches.add("no difference")
             assert "chance" not in " ".join(rest), case
+            # Once the four weeks are up, only the borderline's advice changes.
+            after = report.conclusion(counts, four_weeks_up=True)
+            if [verdict, *rest] == [borderline(leader), KEEP_RUNNING]:
+                assert after == [verdict, FOUR_WEEKS_UP], case
+            else:
+                assert after == [verdict, *rest], case
 
             # What is said about B doubling A's rate agrees with the
             # "from x% to y%" it shows and the interval's printed upper end.

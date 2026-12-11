@@ -9,9 +9,10 @@ replica/README.md, "The home page test (December 2026)", explains the test.
 The tracker reports what each visitor does as a beacon to /ab/hit, which the
 site answers with nothing: the record is the proxy's access log, which keeps
 each request line with its query string. This reads that log and says, per
-side, how many visitors saw the home page and how many of them reached a way
-to enquire (a phone call, the enquiry form in view, an enquiry sent), and
-whether B is reliably different from A yet.
+side, how many visitors saw the home page, how many of them reached a way to
+enquire (a phone call, the enquiry form in view, an enquiry sent) and how
+many went as far as a phone call or an enquiry, and whether B is reliably
+different from A yet.
 
 The proxy keeps about five weeks of logs, so every hit read is also kept in a
 store file, merged on every run: time, side, event, visitor id and page only,
@@ -43,9 +44,17 @@ EXPERIMENT = "home-cta"
 VARIANTS = ("a", "b")
 # The contract's events, in the order the report shows them.
 EVENTS = ("view", "reached", "call", "form_seen", "enquiry", "cta")
+# A visitor has reached a way to enquire if any of their hits is one of these.
+# The tracker sends "reached" with the first of the other three, so one lost
+# beacon cannot lose the reach.
+REACHED = ("reached", "call", "form_seen", "enquiry")
+# The second measure: visitors who went further than seeing the form.
+FURTHER = ("call", "enquiry")
 # 32 hex characters when the server set it, 22 when the tracker had to.
 VISITOR_ID = re.compile(r"[A-Za-z0-9_-]{22,32}")
-ROBOT = re.compile(r"bot|crawl|spider|headless|python|curl", re.IGNORECASE)
+# Page-speed testers (Lighthouse, PageSpeed, GTmetrix) load the page as a
+# browser would, tracker and all.
+ROBOT = re.compile(r"bot|crawl|spider|headless|python|curl|lighthouse|pagespeed|gtmetrix", re.IGNORECASE)
 # The test's days are Brisbane days, and Brisbane has no daylight saving.
 BRISBANE = timezone(timedelta(hours=10), "AEST")
 
@@ -55,6 +64,9 @@ STORE = Path("/mnt/persistent/stor/henley-website-ab/home-cta-hits.csv")
 STORE_COLUMNS = ["time", "variant", "event", "id", "path"]
 # As common.LIVE_HOSTNAME, which cannot be imported without Google's libraries.
 LIVE_HOSTNAME = "thehenley.com.au"
+
+# The test's length. --since plus this is the first day after it.
+FOUR_WEEKS = timedelta(days=28)
 
 # Below this many visitors on a side the report names no winner. Fisher's test
 # is exact at any size, but on a few days' visitors one family or one member
@@ -208,23 +220,33 @@ def start_of(day: date) -> datetime:
     return datetime(day.year, day.month, day.day, tzinfo=BRISBANE)
 
 
+def _per_side() -> dict[str, int]:
+    return dict.fromkeys(VARIANTS, 0)
+
+
 @dataclass
 class Tally:
     """Per side, how many visitors did each thing, among those who saw the home page."""
 
     visitors: dict[str, dict[str, int]] = field(
         default_factory=lambda: {variant: dict.fromkeys(EVENTS, 0) for variant in VARIANTS})
+    # Who tapped a phone link or sent an enquiry, among those who saw the home page.
+    further: dict[str, int] = field(default_factory=_per_side)
     mixed: int = 0          # with hits on both sides
-    without_view: int = 0   # with no home page view in these dates
+    # With no home page view in these dates, by the side of their hits.
+    without_view: dict[str, int] = field(default_factory=_per_side)
 
 
 def tally(hits: Iterable[Hit], start: datetime) -> Tally:
     """Count each visitor once per thing they did from `start` on.
 
     A visitor's side is the side of their first hit; one whose hits name both
-    sides cannot be counted on either. The rate is of those who saw the home
-    page, so a visitor with no view in these dates (it came before the start,
-    or its beacon was lost) is counted on neither side either.
+    sides cannot be counted on either. Hits from before `start` are not part
+    of the test, so a visitor seen on A before it and on B from it is a B
+    visitor, not a mixed one. The rate is of those who saw the home page, so
+    a visitor with no view in these dates (it came before the start, or its
+    beacon was lost) is counted on neither side either. A visitor has
+    reached a way to enquire if any of their hits is in REACHED.
     """
     by_visitor = defaultdict(list)
     for hit in hits:
@@ -239,10 +261,14 @@ def tally(hits: Iterable[Hit], start: datetime) -> Tally:
             continue
         done = {hit.event for hit in own}
         if "view" not in done:
-            counts.without_view += 1
+            counts.without_view[variant] += 1
             continue
+        if done.intersection(REACHED):
+            done.add("reached")
         for event in done:
             counts.visitors[variant][event] += 1
+        if done.intersection(FURTHER):
+            counts.further[variant] += 1
     return counts
 
 
@@ -367,7 +393,7 @@ def _p(p: float) -> str:
     return repr(p)
 
 
-def conclusion(counts: Tally) -> list[str]:
+def conclusion(counts: Tally, four_weeks_up: bool = False) -> list[str]:
     """One or two plain sentences for the owner: is there a reliable difference
     yet, and if not, what the numbers say about B doubling A's rate.
 
@@ -376,9 +402,11 @@ def conclusion(counts: Tally) -> list[str]:
     be chance" only when neither does. Near the line they can disagree either
     way (the interval is a little less cautious than Fisher's test, and is
     printed to 0.1 point); the verdict is then "on the borderline", leaning
-    to the side with the higher printed rate, and says nothing about chance.
-    Every figure a sentence uses is the figure as printed, so that no
-    sentence contradicts the numbers above it; tests/test_home_cta_report.py
+    to the side with the higher printed rate, and says nothing about chance;
+    before the four weeks are up it asks for them, and once they are
+    (`four_weeks_up`) it says there is nothing reliable to act on. Every
+    figure a sentence uses is the figure as printed, so that no sentence
+    contradicts the numbers above it; replica/tests/test_home_cta_report.py
     checks that on some 24,000 tables.
     """
     (reached_a, missed_a), (reached_b, missed_b) = _table(counts)
@@ -403,9 +431,13 @@ def conclusion(counts: Tally) -> list[str]:
         if fisher or interval:
             # How many visitors it would take to confirm a doubling would
             # read here as what it takes to settle the lean.
-            return [f"On the borderline, leaning towards {leader}: a larger share of {leader}'s visitors "
-                    f"reached a way to enquire, but the result is not yet reliable enough to act on.",
-                    "Keep the test running to the end of its four weeks, then look again."]
+            lean = (f"On the borderline, leaning towards {leader}: a larger share of {leader}'s visitors "
+                    f"reached a way to enquire, but the result is not yet reliable enough to act on.")
+            if four_weeks_up:
+                return [lean, "The four weeks are up and the result is still on the borderline, so there "
+                              "is no reliable difference to act on: keep whichever version is preferred on "
+                              "other grounds, or run the test longer."]
+            return [lean, "Keep the test running to the end of its four weeks, then look again."]
         verdict = "No reliable difference yet: the gap between A and B is small enough to be chance."
     if not seen_a:
         return [verdict]
@@ -439,35 +471,53 @@ def conclusion(counts: Tally) -> list[str]:
                      f"ahead, so the test needs more visitors to settle it."]
 
 
+# Each row: its label, and the event counted, "further" for the second
+# measure, or (key,) for that row's count as a share of those who saw the
+# home page.
 ROWS = (
     ("Saw the home page", "view"),
     ("Reached a way to enquire", "reached"),
-    ("  as a share of those who saw it", None),
+    ("  as a share of those who saw it", ("reached",)),
+    ("Tapped a phone link or sent an enquiry", "further"),
+    ("  as a share of those who saw it", ("further",)),
     ("Clicked a phone link", "call"),
     ("Had the enquiry form in view", "form_seen"),
     ("Sent an enquiry", "enquiry"),
     ("Clicked the band's button (B only)", "cta"),
 )
+LABEL = 40   # the width of the labels' column
+
+# Printed last, under the verdict: why the second measure is there.
+SECOND_MEASURE = ("Seeing the enquiry form counts as reaching a way to enquire, and following either "
+                  "version's button brings the form into view, so \"Tapped a phone link or sent an "
+                  "enquiry\" shows the visitors who went further.")
 
 
-def results(counts: Tally, analytics: dict | str | None = None) -> list[str]:
+def _count(counts: Tally, variant: str, key: str) -> int:
+    return counts.further[variant] if key == "further" else counts.visitors[variant][key]
+
+
+def results(counts: Tally, analytics: dict | str | None = None, four_weeks_up: bool = False) -> list[str]:
     """The table, the comparison and the conclusion, as lines.
 
     `analytics` is Analytics' (users, events) per side and event to show
     beside the log's counts, or why Google could not be reached, or None when
-    it was not asked for.
+    it was not asked for. `four_weeks_up` is whether the test's four weeks
+    are over.
     """
     beside = isinstance(analytics, dict)
-    lines = [f"{'':36}{'A':>8}{'B':>8}" + (f"{'Analytics A':>14}{'Analytics B':>14}" if beside else "")]
-    for label, event in ROWS:
-        if event is None:
-            cells = [_percent(counts.visitors[v]["reached"] / counts.visitors[v]["view"])
+    lines = [f"{'':{LABEL}}{'A':>8}{'B':>8}" + (f"{'Analytics A':>14}{'Analytics B':>14}" if beside else "")]
+    for label, key in ROWS:
+        if isinstance(key, tuple):
+            cells = [_percent(_count(counts, v, key[0]) / counts.visitors[v]["view"])
                      if counts.visitors[v]["view"] else "-" for v in VARIANTS]
-            lines.append(f"{label:36}" + "".join(f"{cell:>8}" for cell in cells))
+            lines.append(f"{label:{LABEL}}" + "".join(f"{cell:>8}" for cell in cells))
             continue
-        line = f"{label:36}" + "".join(f"{counts.visitors[v][event]:>8}" for v in VARIANTS)
-        if beside:
-            line += "".join(f"{'%d (%d)' % analytics.get((v, event), (0, 0)):>14}" for v in VARIANTS)
+        line = f"{label:{LABEL}}" + "".join(f"{_count(counts, v, key):>8}" for v in VARIANTS)
+        # Analytics counts events, so it has nothing to put beside the second
+        # measure, which is a count of visitors who did either of two things.
+        if beside and key in EVENTS:
+            line += "".join(f"{'%d (%d)' % analytics.get((v, key), (0, 0)):>14}" for v in VARIANTS)
         lines.append(line)
     if beside:
         lines.append(f"Analytics A and B: users (events) in Google Analytics on {LIVE_HOSTNAME}, a "
@@ -483,7 +533,9 @@ def results(counts: Tally, analytics: dict | str | None = None) -> list[str]:
     if seen_a and seen_b:
         low, high = _interval(reached_a, seen_a, reached_b, seen_b)
         p = fisher_exact(_table(counts))
-        difference = _in_points(reached_b / seen_b - reached_a / seen_a)
+        # From the two rates as printed, so it is always their difference as
+        # the reader sees them; the interval and Fisher's p are unchanged.
+        difference = round(_in_points(reached_b / seen_b) - _in_points(reached_a / seen_a), 1)
         lines.append(f"B minus A: {_points(difference)}, and the true "
                      f"difference is likely between {_points(low)} and {_points(high)} (95% interval).")
         lines.append(f"Chance of a gap at least this large if A and B were really the same: p = {_p(p)} "
@@ -492,9 +544,10 @@ def results(counts: Tally, analytics: dict | str | None = None) -> list[str]:
         lines.append("B minus A: not yet, until both sides have visitors.")
     if counts.mixed:
         lines.append(f"Mixed: {_visitors(counts.mixed)} with hits on both sides, counted on neither.")
-    if counts.without_view:
-        lines.append(f"Not counted: {_visitors(counts.without_view)} with no home page view in these dates.")
-    return lines + [""] + conclusion(counts)
+    if any(counts.without_view.values()):
+        lines.append(f"Not counted: {_visitors(counts.without_view['a'])} on A and "
+                     f"{counts.without_view['b']} on B with no home page view in these dates.")
+    return lines + [""] + conclusion(counts, four_weeks_up) + ["", SECOND_MEASURE]
 
 
 # Google Analytics, the cross-check
@@ -535,6 +588,11 @@ def fetch_analytics(since: date) -> dict:
     return data.properties().runReport(property=PROPERTY, body=analytics_request(since)).execute()
 
 
+def now() -> datetime:
+    """The time now, in Brisbane: the tests set it."""
+    return datetime.now(BRISBANE)
+
+
 def day(text: str) -> date:
     if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", text):
         raise ValueError(text)
@@ -571,9 +629,12 @@ def main(argv: list[str] | None = None) -> int:
     read, robots = read_logs(files)
 
     since = args.since
+    end = since + FOUR_WEEKS
+    four_weeks_up = now() >= start_of(end)
     older = len(files) - 1
     lines = [
         f'Home page test "{EXPERIMENT}", from {since:%A} {since.day} {since:%B %Y} (Brisbane time)',
+        f"Its four weeks {'were' if four_weeks_up else 'are'} up on {end:%A} {end.day} {end:%B %Y}.",
         f"Log: {files[0].name}"
         + (f" and {older} rotated {'copy' if older == 1 else 'copies'}" if older else "")
         + f", in {args.logs}: {_many(len(read), 'hit')} from this test, all dates"
@@ -599,7 +660,7 @@ def main(argv: list[str] | None = None) -> int:
         except Exception as error:  # whatever stops Google, the log's part still prints
             analytics = f"{type(error).__name__}: {error}"[:300]
 
-    print("\n".join(lines + [""] + results(tally(hits, start_of(since)), analytics)))
+    print("\n".join(lines + [""] + results(tally(hits, start_of(since)), analytics, four_weeks_up)))
     return 0
 
 
