@@ -11,7 +11,7 @@ in `stream/website-rebuild` takes its time. The binding design is
 |---|---|
 | `export.py` | Fetches the live site and writes `site/` and `manifest.json`. It uses the standard library only. |
 | `form.html` | The contact form: name, email, phone, two interest checkboxes and enquiry. It posts to the receiver in `../forms/`. |
-| `site/` | The generated site: 28 pages, 404 page, two feeds, sitemaps, `robots.txt`, the same-origin assets they use, and the preserved files below. |
+| `site/` | The generated site: 28 pages, 404 page, two feeds, sitemaps, `robots.txt`, the same-origin assets they use, and the preserved files below; and, made by hand since cutover, the facts page `/at-a-glance/` and `llms.txt`. |
 | `manifest.json` | Every file in `site/`, its source URL and SHA-256. |
 | `compare.mjs` | Screenshot comparison of live and a candidate at 390 and 1280 px. |
 | `console-check.mjs` | Per-page CSP violations, runtime errors and external-request failures. CSP and local-resource/runtime errors are the gate; external tracking failures are reported separately. |
@@ -92,10 +92,54 @@ To publish a new Village Comparison Document or Schedule of Fees: copy the PDF
 to a new dated path under `site/wp-content/uploads/<yyyy>/<mm>/` (that path is
 long-cached and must never change) and over the alias under `site/documents/`
 (served `no-cache`, and what the pages link to). Point the `documents` entry in
-`source/migration-manifest.json` at the new dated path, update
-`manifest.json` (alias hash and source, the new dated file as an `asset`, the
-superseded one as `preserved`, counts), run the tests, deploy nonprod, run
-`scripts/check-urls.sh --strict`, then deploy prod and check again.
+`source/migration-manifest.json` at the new dated path and move the old one
+into that entry's `superseded` list, and add a line for the old path to
+`deploy/superseded-documents.conf`, so that it redirects to the alias like
+every earlier revision. Update `manifest.json` (alias hash and source, the new
+dated file as an `asset`, the superseded one as `preserved`, counts). Then
+re-check every figure on `/at-a-glance/` and in `site/llms.txt` against the
+new document, correct them (and the figures in `tests/test_at_a_glance.py`),
+update the "as at" and "dated" dates in both files, and only then set the
+freshness pin, `CHECKED_AGAINST` in `tests/test_at_a_glance.py`, to the new
+file's SHA-256, which the failing test prints. The suite fails until the old
+dated path has its redirect and until the pin is updated. Run the tests,
+deploy nonprod, run `scripts/check-urls.sh --strict`, then deploy prod and
+check again.
+
+## The facts page, `llms.txt` and superseded documents (December 2026)
+
+Scott decided on 11 December 2026 that the facts that otherwise exist only in
+the two PDFs should also be plain text that AI assistants and search engines
+can read, and that none of them should be handed a superseded revision.
+
+- `/at-a-glance/` (`site/at-a-glance/index.html`) sets out the apartments,
+  entry prices, weekly fees, exit fees, facilities and care on one page, with
+  the Village Comparison Document link under its opening paragraph (section
+  74(6), `docs/village-comparison-document.md`). It is built on
+  `/disclaimer/`'s shell, and its look is one `<style id="henley-facts-css">`
+  block in the head. It is deliberately linked from no page: the pages
+  sitemap and `/llms.txt` are the only ways to it. `tests/test_at_a_glance.py`
+  fails if any other file in `site/` names it, pins every figure, pins the
+  SHA-256 of the two documents it was checked against, and (where
+  `pdftotext` is installed) finds each dollar amount in the document it came
+  from.
+- `/llms.txt` (`site/llms.txt`, in the llmstxt.org shape) describes the site
+  for AI assistants: a summary, the key facts, and links to the facts page,
+  the two documents and the main pages, as absolute live addresses. nginx
+  serves it as UTF-8 text, cached for an hour like `robots.txt`, which is
+  unchanged. `tests/test_llms_txt.py`.
+- Superseded revisions redirect. Every dated Village Comparison Document and
+  Schedule of Fees under `site/wp-content/uploads/` except the current one
+  answers 301 with its document's stable address under `/documents/`. The
+  files stay in `site/` and in `manifest.json` as `preserved`, so removing a
+  line serves the file again. The list is `deploy/superseded-documents.conf`.
+  The same paths are each `documents` entry's `superseded` list in
+  `source/migration-manifest.json`, which is what `scripts/check-urls.sh
+  --strict` reads: it asserts each 301, its target and that the target is a
+  PDF, and counts a preserved-file sample that is superseded as satisfied by
+  its redirect rather than expecting a 200. `tests/test_superseded_documents.py`
+  derives the list from the files on disk and the current `documents` paths,
+  and fails if the conf or the manifest disagrees with it.
 
 ## The home page test (December 2026)
 
@@ -113,9 +157,12 @@ phone call, the enquiry form in view, an enquiry sent)?
 To look at either, open `/?ab=a` or `/?ab=b` on dev or live. Opening either
 link once marks that browser as not counted for the rest of the test, on every
 page: the answer sets a `henley_ab_skip` cookie, and the tracker sends nothing
-from a browser that holds it. Staff should open one of those links once in
-each browser on each phone and computer they use, before the test starts or
-as soon as they can. To be counted again, clear the site's cookies.
+from a browser that holds it. The cookie belongs to the one site that set
+it, so to be left out of the live count staff should open one of those links
+on thehenley.com.au itself, once in each browser on each phone and computer
+they use, before the test starts or as soon as they can; a preview opened on
+dev only leaves that browser out on dev. To be counted again, clear the
+site's cookies.
 `/index.html` is always A.
 
 The server answers `/` itself (`deploy/experiment-home-cta.http.conf` and
@@ -271,7 +318,15 @@ Only these changes are intended; `tests/test_export.py` pins them.
   `wp-content/uploads/2026/09/Henley-Form-3-VCD-23-September-2026.pdf` and
   behind `/documents/village-comparison-document.pdf`; the home-page button
   now links the alias rather than the dated file, so the next revision is a
-  file swap. The 1 July 2026 file stays at its dated path as a preserved file.
+  file swap. The 1 July 2026 file stays at its dated path as a preserved file
+  (since 11 December 2026 that path redirects to the alias; see the next item).
+- Added after cutover (2026-12-11, Scott): the facts page `/at-a-glance/`,
+  built on `/disclaimer/`'s shell and linked from no page, with its `<url>` in
+  `sitemap-pages.xml`; and `/llms.txt`. Changed the same day: every superseded
+  revision of the Village Comparison Document and the Schedule of Fees, which
+  WordPress served at its dated path, now answers 301 with the stable address
+  of the current one (`deploy/superseded-documents.conf`). "The facts page,
+  `llms.txt` and superseded documents (December 2026)" above has the detail.
 - Rewritten: same-origin references root-relative; retired dev-host upload URLs
   are treated as production assets and made local; the rotating WordPress
   nonces (including Elementor's click-tracking one, which only the uncached
