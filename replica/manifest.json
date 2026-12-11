@@ -10,7 +10,8 @@
     "robots": 1,
     "asset": 301,
     "document": 2,
-    "preserved": 228
+    "preserved": 228,
+    "llms": 1
   },
   "files": [
     {
@@ -117,6 +118,13 @@
       "kind": "page",
       "bytes": 65458,
       "sha256": "eeb60584abdb32e449afcf12ab36a2cdb44ee2c59f28de3d53b532039fd4a63a"
+    },
+    {
+      "file": "llms.txt",
+      "url": "https://thehenley.com.au/llms.txt",
+      "kind": "llms",
+      "bytes": 2838,
+      "sha256": "506f6b755030817763e5e73c026e431c479e24a6173c1fb901f92ff43d467aab"
     },
     {
       "file": "location/index.html",
