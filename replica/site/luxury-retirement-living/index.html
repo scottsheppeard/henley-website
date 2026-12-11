@@ -64,6 +64,35 @@ img:is([sizes=auto i],[sizes^="auto," i]){contain-intrinsic-size:3000px 1500px}
 <link rel='stylesheet' id='widget-slides-css' href='/wp-content/plugins/elementor-pro/assets/css/widget-slides.min.css?ver=3.27.3' media='all' />
 <link rel='stylesheet' id='elementor-post-167-css' href='/wp-content/uploads/elementor/css/post-167.css?ver=1739256758' media='all' />
 <link rel='stylesheet' id='elementor-post-20-css' href='/wp-content/uploads/elementor/css/post-20.css?ver=1739256758' media='all' />
+<link rel='stylesheet' id='gform_basic-css' href='/wp-content/plugins/gravityforms/assets/css/dist/basic.min.css?ver=2.9.3' media='all' />
+<link rel='stylesheet' id='gform_theme_components-css' href='/wp-content/plugins/gravityforms/assets/css/dist/theme-components.min.css?ver=2.9.3' media='all' />
+<link rel='stylesheet' id='gform_theme-css' href='/wp-content/plugins/gravityforms/assets/css/dist/theme.min.css?ver=2.9.3' media='all' />
+<style id='henley-enquiry-css'>
+/* The enquiry section on this page (added 2026-12-11). The contact page gets
+   the same look from its own Elementor stylesheet, post-510.css. */
+.henley-call{display:inline-block;margin:0 0 0 18px;font-family:var(--e-global-typography-text-font-family),Sans-serif;color:var(--site-primary);text-decoration:underline;white-space:nowrap;}
+.henley-enquiry{padding:0 30px 80px 30px;}
+.henley-enquiry .henley-enquiry__intro>.elementor-element-populated{margin:0 10% 0 0;}
+.henley-enquiry .henley-enquiry__intro .elementor-heading-title{color:var(--e-global-color-primary);}
+.henley-enquiry .henley-enquiry__call{margin:26px 0 22px 0;}
+.henley-enquiry .henley-enquiry__call a{display:inline-block;padding:13px 26px;border:1px solid var(--site-primary);color:var(--site-primary);font-family:var(--e-global-typography-accent-font-family),Sans-serif;font-weight:var(--e-global-typography-accent-font-weight);font-size:16px;line-height:1.2;text-decoration:none;}
+.henley-enquiry .henley-enquiry__call a:hover,.henley-enquiry .henley-enquiry__call a:focus{background-color:var(--site-primary);color:#fff;}
+/* The header stays at the top of the window, so the jump from "Book a Tour" stops below it. */
+.henley-enquiry .henley-enquiry__box{scroll-margin-top:112px;}
+.henley-enquiry .henley-enquiry__box>.elementor-widget-wrap{background-color:#F0F6FC;}
+.henley-enquiry .henley-enquiry__box>.elementor-element-populated{margin:0 0 0 10%;padding:30px 50px 30px 50px;}
+.henley-enquiry .henley-enquiry__box .elementor-heading-title{color:var(--e-global-color-primary);}
+.henley-enquiry .henley-enquiry__box label,.henley-enquiry .henley-enquiry__box legend{color:var(--site-primary);}
+.henley-enquiry .henley-enquiry__box .gfield-choice-input+label{font-weight:400;}
+.henley-enquiry .henley-enquiry__box input[type="submit"]{border:1px solid var(--site-accent);}
+@media(max-width:1024px){.henley-enquiry .henley-enquiry__box>.elementor-element-populated{padding:30px 30px 30px 30px;}}
+@media(max-width:767px){
+.henley-call{display:block;margin:16px 0 0 0;}
+.henley-enquiry{padding:0 20px 50px 20px;}
+.henley-enquiry .henley-enquiry__intro>.elementor-element-populated{margin:0 0 30px 0;}
+.henley-enquiry .henley-enquiry__box>.elementor-element-populated{margin:0;}
+}
+</style>
 <link rel='stylesheet' id='elementor-post-33-css' href='/wp-content/uploads/elementor/css/post-33.css?ver=1739256758' media='all' />
 <link rel='stylesheet' id='hello-elementor-child-style-css' href='/wp-content/themes/thehenley/style.css?ver=1.0.4' media='all' />
 
@@ -236,11 +265,12 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 				<div class="elementor-element elementor-element-daac34c elementor-widget elementor-widget-button" data-id="daac34c" data-element_type="widget" data-widget_type="button.default">
 				<div class="elementor-widget-container">
 									<div class="elementor-button-wrapper">
-					<a class="elementor-button elementor-button-link elementor-size-sm" href="/contact/">
+					<a class="elementor-button elementor-button-link elementor-size-sm" href="#enquire">
 						<span class="elementor-button-content-wrapper">
 									<span class="elementor-button-text">Book a Tour</span>
 					</span>
 					</a>
+					<a class="henley-call" href="tel:+61755912111">or call 07 5591 2111</a>
 				</div>
 								</div>
 				</div>
@@ -253,6 +283,56 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 							<div class="elementor-spacer">
 			<div class="elementor-spacer-inner"></div>
 		</div>
+						</div>
+				</div>
+					</div>
+		</div>
+					</div>
+		</section>
+				<section class="elementor-section elementor-top-section elementor-element elementor-section-boxed elementor-section-height-default elementor-section-height-default henley-enquiry" data-element_type="section">
+						<div class="elementor-container elementor-column-gap-default">
+					<div class="elementor-column elementor-col-50 elementor-top-column elementor-element henley-enquiry__intro" data-element_type="column">
+			<div class="elementor-widget-wrap elementor-element-populated">
+						<div class="elementor-element elementor-widget elementor-widget-heading" data-element_type="widget" data-widget_type="heading.default">
+				<div class="elementor-widget-container">
+					<h2 class="elementor-heading-title elementor-size-default">Book a tour.</h2>				</div>
+				</div>
+				<div class="elementor-element elementor-widget elementor-widget-text-editor" data-element_type="widget" data-widget_type="text-editor.default">
+				<div class="elementor-widget-container">
+									<p>Come and see the apartments and the Broadwater views for yourself. Send us your details and we’ll be in touch to arrange a time, or call us now.</p>
+<p class="henley-enquiry__call"><a href="tel:+61755912111">Call 07 5591 2111</a></p>
+<p>70 Marine Parade<br>Southport Queensland 4215</p>								</div>
+				</div>
+					</div>
+		</div>
+				<div class="elementor-column elementor-col-50 elementor-top-column elementor-element henley-enquiry__box" id="enquire" data-element_type="column">
+			<div class="elementor-widget-wrap elementor-element-populated">
+						<div class="elementor-element elementor-widget elementor-widget-heading" data-element_type="widget" data-widget_type="heading.default">
+				<div class="elementor-widget-container">
+					<h3 class="elementor-heading-title elementor-size-default">Enquiry Form</h3>				</div>
+				</div>
+				<div class="elementor-element elementor-widget elementor-widget-shortcode" data-element_type="widget" data-widget_type="shortcode.default">
+				<div class="elementor-widget-container">
+							<div class="elementor-shortcode">
+                <div class='gform_wrapper gravity-theme gform-theme--no-framework' data-form-theme='gravity-theme' data-form-index='0' id='gform_wrapper_1'><div id='gf_1' class='gform_anchor' tabindex='-1'></div>
+                        <div class='gform_heading'>
+                            <p class='gform_description'></p>
+							<p class='gform_required_legend'></p>
+                        </div><form method='post' id='gform_1' action='/api/enquiry'>
+                        <div class='gform-body gform_body'><div id='gform_fields_1' class='gform_fields top_label form_sublabel_below description_below validation_below'><div id="field_1_1" class="gfield gfield--type-text gfield_contains_required field_sublabel_below gfield--no-description field_description_below field_validation_below gfield_visibility_visible"><label class='gfield_label gform-field-label' for='input_1_1'>Name<span class="gfield_required"><span class="gfield_required gfield_required_asterisk">*</span></span></label><div class='ginput_container ginput_container_text'><input name='name' id='input_1_1' type='text' value='' class='large' required aria-required="true" autocomplete='name' /></div></div><div id="field_1_4" class="gfield gfield--type-email gfield--width-half gfield_contains_required field_sublabel_below gfield--no-description field_description_below field_validation_below gfield_visibility_visible"><label class='gfield_label gform-field-label' for='input_1_4'>Email<span class="gfield_required"><span class="gfield_required gfield_required_asterisk">*</span></span></label><div class='ginput_container ginput_container_email'>
+                            <input name='email' id='input_1_4' type='email' value='' class='large' required aria-required="true" autocomplete='email' />
+                        </div></div><div id="field_1_3" class="gfield gfield--type-phone gfield--width-half field_sublabel_below gfield--no-description field_description_below field_validation_below gfield_visibility_visible"><label class='gfield_label gform-field-label' for='input_1_3'>Phone</label><div class='ginput_container ginput_container_phone'><input name='phone' id='input_1_3' type='tel' value='' class='large' autocomplete='tel' /></div></div><fieldset id="field_1_6" class="gfield gfield--type-checkbox gfield--type-choice gfield--width-full field_sublabel_below gfield--no-description field_description_below field_validation_below gfield_visibility_visible"><legend class='gfield_label gform-field-label gfield_label_before_complex' >How can we help?</legend><div class='ginput_container ginput_container_checkbox'><div class='gfield_checkbox ' id='input_1_6'><div class='gchoice gchoice_1_6_1'>
+								<input class='gfield-choice-input' name='interest_apartment' type='checkbox'  value='Apartment Living' checked  id='choice_1_6_1'   />
+								<label for='choice_1_6_1' id='label_1_6_1' class='gform-field-label gform-field-label--type-inline'>Apartment Living</label>
+							</div><div class='gchoice gchoice_1_6_2'>
+								<input class='gfield-choice-input' name='interest_aged_care' type='checkbox'  value='Private Aged Care'  id='choice_1_6_2'   />
+								<label for='choice_1_6_2' id='label_1_6_2' class='gform-field-label gform-field-label--type-inline'>Private Aged Care</label>
+							</div></div></div></fieldset><div id="field_1_7" class="gfield gfield--type-textarea gfield--width-full field_sublabel_below gfield--no-description field_description_below field_validation_below gfield_visibility_visible"><label class='gfield_label gform-field-label' for='input_1_7'>Your enquiry</label><div class='ginput_container ginput_container_textarea'><textarea name='enquiry_text' id='input_1_7' class='textarea small' rows='10' cols='50'></textarea></div></div><div id="field_1_8" class="gfield gfield--type-honeypot gform_validation_container field_sublabel_below gfield--has-description field_description_below field_validation_below gfield_visibility_visible"><label class='gfield_label gform-field-label' for='input_1_8'>Company</label><div class='ginput_container'><input name='company' id='input_1_8' type='text' value='' autocomplete='off' tabindex='-1'/></div><div class='gfield_description' id='gfield_description_1_8'>This field is for validation purposes and should be left unchanged.</div></div></div></div>
+        <div class='gform-footer gform_footer top_label'> <input type='submit' id='gform_submit_button_1' class='gform_button button' value='Submit'  /> <input type='hidden' name='page_path' value='/luxury-retirement-living/' />
+        </div>
+                        </form>
+                        </div>
+</div>
 						</div>
 				</div>
 					</div>

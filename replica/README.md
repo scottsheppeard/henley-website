@@ -118,6 +118,19 @@ Only these changes are intended; `tests/test_export.py` pins them.
   are used, and that a hashed email address and phone number are shared with
   Google when an enquiry is sent. They had to be there before the Ads
   conversion tag was published.
+- Added after cutover (2026-12-11, edited directly in `site/`): the enquiry
+  form and two phone links on `/luxury-retirement-living/`, so Google Ads can
+  send apartment searches to the page that describes the apartments instead
+  of to `/contact/`. The form is `form.html` with "Apartment Living" already
+  ticked and `page_path` naming this page; it sits in a new section after the
+  opening one, the "Book a Tour" button jumps to it (`#enquire`) instead of
+  leaving for `/contact/`, and the page now links Gravity's three stylesheets,
+  which are what hide the form's spam-trap field. The section's own look is
+  one `<style id='henley-enquiry-css'>` block in the page, copied from what
+  `post-510.css` gives the contact page. The phone links are
+  `tel:+61755912111`; Tag Manager counts a click on any `tel:` link as a
+  call. `tests/test_landing_enquiry.py` pins all of it. No other page has a
+  form, and a page can hold only one (its field ids are fixed).
 - Replaced after cutover (2026-09-24): the Village Comparison Document. The
   23 September 2026 revision is at
   `wp-content/uploads/2026/09/Henley-Form-3-VCD-23-September-2026.pdf` and
