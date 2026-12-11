@@ -344,7 +344,8 @@ def _in_points(share: float) -> float:
 
 
 def _points(points: float) -> str:
-    return f"{points:+.1f} points"
+    """Signed, except zero, which rounding can otherwise print as "-0.0"."""
+    return "0.0 points" if points == 0 else f"{points:+.1f} points"
 
 
 def _interval(reached_a: int, seen_a: int, reached_b: int, seen_b: int) -> tuple[float, float]:
@@ -370,10 +371,15 @@ def conclusion(counts: Tally) -> list[str]:
     """One or two plain sentences for the owner: is there a reliable difference
     yet, and if not, what the numbers say about B doubling A's rate.
 
-    Only Fisher's test names a winner. Everything said about the size of the
-    gap comes from the 95% interval printed above it, which is a little less
-    cautious than Fisher's test: near the line it can leave zero out while p
-    is still over 0.05, and then the verdict is "leaning", not "chance".
+    Two numbers above it speak to the difference: Fisher's p and the 95%
+    interval. A winner is named only when both say so, and "small enough to
+    be chance" only when neither does. Near the line they can disagree either
+    way (the interval is a little less cautious than Fisher's test, and is
+    printed to 0.1 point); the verdict is then "on the borderline", leaning
+    to the side with the higher printed rate, and says nothing about chance.
+    Every figure a sentence uses is the figure as printed, so that no
+    sentence contradicts the numbers above it; tests/test_home_cta_report.py
+    checks that on some 24,000 tables.
     """
     (reached_a, missed_a), (reached_b, missed_b) = _table(counts)
     seen_a, seen_b = reached_a + missed_a, reached_b + missed_b
@@ -385,16 +391,22 @@ def conclusion(counts: Tally) -> list[str]:
                    f"comparison needs at least {MIN_VISITORS} on each side.")
     else:
         low, high = _interval(reached_a, seen_a, reached_b, seen_b)
-        if fisher_exact(_table(counts)) < 0.05:
-            leader = "B" if reached_b / seen_b > reached_a / seen_a else "A"
+        fisher = fisher_exact(_table(counts)) < 0.05
+        interval = low > 0 or high < 0
+        # The side with the higher rate as printed; the unrounded rates only
+        # break a tie in print.
+        rate_a, rate_b = reached_a / seen_a, reached_b / seen_b
+        leader = "B" if (_in_points(rate_b), rate_b) > (_in_points(rate_a), rate_a) else "A"
+        if fisher and interval:
             return [f"{leader} is reliably ahead: a larger share of its visitors reached a way to enquire, "
                     f"and a gap this large is unlikely to be chance."]
-        if low > 0 or high < 0:
-            verdict = (f"Not reliable yet, but leaning towards {'B' if low > 0 else 'A'}: a larger share "
-                       f"of its visitors reached a way to enquire, and the gap is nearly, but not quite, "
-                       f"too large to be chance.")
-        else:
-            verdict = "No reliable difference yet: the gap between A and B is small enough to be chance."
+        if fisher or interval:
+            # How many visitors it would take to confirm a doubling would
+            # read here as what it takes to settle the lean.
+            return [f"On the borderline, leaning towards {leader}: a larger share of {leader}'s visitors "
+                    f"reached a way to enquire, but the result is not yet reliable enough to act on.",
+                    "Keep the test running to the end of its four weeks, then look again."]
+        verdict = "No reliable difference yet: the gap between A and B is small enough to be chance."
     if not seen_a:
         return [verdict]
     if not reached_a:
@@ -406,11 +418,12 @@ def conclusion(counts: Tally) -> list[str]:
         return [verdict, f"A's rate is already {_percent(rate)}, half or more, so B cannot double it."]
     needed = max(needed, MIN_VISITORS)
     rates = f"(from {_percent(rate)} to {_percent(2 * rate)})"
-    # B at double A's rate is B ahead by A's rate, in points. Above the whole
-    # interval, a doubling can be called unlikely, and the interval's upper
-    # end is how far ahead B might be. Not while it is too early: the
-    # verdict has just said so.
-    if not early and high < _in_points(rate):
+    # B at double A's rate is B ahead by the gap between those two printed
+    # rates. Above the whole interval, a doubling can be called unlikely, and
+    # the interval's upper end is how far ahead B might be. Not while it is
+    # too early: the verdict has just said so.
+    doubling = round(_in_points(2 * rate) - _in_points(rate), 1)
+    if not early and high < doubling:
         unlikely = f"B doubling A's rate {rates} now looks unlikely"
         if high <= 0:
             return [verdict, unlikely + "."]

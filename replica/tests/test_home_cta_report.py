@@ -486,34 +486,82 @@ def test_enough_visitors_and_no_difference_bounds_b_by_the_interval(report):
     assert float(upper) < 10
 
 
-def test_a_borderline_gap_leans_without_naming_a_winner(report):
-    # The review's table: Fisher's p is just over 0.05, but the 95% interval
-    # is above zero. "Small enough to be chance" beside it would contradict it.
-    counts = report.tally(side(report, "a", 100, 2) + side(report, "b", 100, 9), START)
-    text = "\n".join(report.results(counts))
-    assert "likely between +0.5 points and +14.4 points" in text
-    assert "p = 0.058" in text
-    sentences = report.conclusion(counts)
-    assert sentences[0].startswith("Not reliable yet, but leaning towards B")
-    assert "small enough to be chance" not in text
-    assert "reliably ahead" not in text
-    assert sentences[1].startswith("Confirming B doubling A's rate (from 2.0% to 4.0%) would take about")
+KEEP_RUNNING = "Keep the test running to the end of its four weeks, then look again."
+NO_DIFFERENCE = "No reliable difference yet: the gap between A and B is small enough to be chance."
+
+
+def borderline(side: str) -> str:
+    return (f"On the borderline, leaning towards {side}: a larger share of {side}'s visitors reached a "
+            f"way to enquire, but the result is not yet reliable enough to act on.")
+
+
+def reliably_ahead(side: str) -> str:
+    return (f"{side} is reliably ahead: a larger share of its visitors reached a way to enquire, and a "
+            f"gap this large is unlikely to be chance.")
+
+
+def compared(report, reached_a: int, seen_a: int, reached_b: int, seen_b: int) -> tuple[str, list[str]]:
+    """The printed report for one table, and its conclusion."""
+    counts = report.tally(side(report, "a", seen_a, reached_a) + side(report, "b", seen_b, reached_b), START)
+    return "\n".join(report.results(counts)), report.conclusion(counts)
+
+
+@pytest.mark.parametrize("table, interval, p", [
+    # Fisher's p is under 0.05, but the interval printed beside it reaches
+    # past zero: no winner, and no word about chance either way.
+    ((4, 30, 0, 32), "between -29.7 points and +0.1 points", "p = 0.049"),
+    ((4, 31, 0, 33), "between -28.9 points and +0.1 points", "p = 0.0495"),
+    # The interval ends at zero as printed (and is printed without a sign).
+    ((4, 33, 0, 36), "between -27.3 points and 0.0 points", "p = 0.047"),
+])
+def test_a_winner_needs_the_printed_interval_to_agree(report, table, interval, p):
+    text, sentences = compared(report, *table)
+    assert interval in text and p in text
+    assert sentences == [borderline("A"), KEEP_RUNNING]
+    assert "reliably ahead" not in text and "chance" not in " ".join(sentences)
+    assert "-0.0" not in text
+
+
+@pytest.mark.parametrize("table, interval, p", [
+    # The interval leaves zero out, but Fisher's p is over 0.05: the same
+    # borderline, the other way round.
+    ((2, 100, 9, 100), "between +0.5 points and +14.4 points", "p = 0.058"),
+    ((15, 50, 25, 50), "between +0.8 points and +37.2 points", "p = 0.066"),
+    # B's 13.9% is already over three times A's 4.2%: a visitor count to
+    # "confirm a doubling" would read as what it takes to settle the lean.
+    ((3, 72, 10, 72), "between +0.1 points and +19.9 points", "p = 0.078"),
+])
+def test_a_borderline_lean_asks_for_the_full_four_weeks(report, table, interval, p):
+    text, sentences = compared(report, *table)
+    assert interval in text and p in text
+    assert sentences == [borderline("B"), KEEP_RUNNING]
+    assert "reliably ahead" not in text and "chance" not in " ".join(sentences)
+
+
+def test_a_doubling_is_judged_as_printed(report):
+    # 26.7% to 53.3% is +26.6 points as printed, right on the interval's
+    # upper end: not above it, so not "unlikely".
+    text, sentences = compared(report, 8, 30, 11, 34)
+    assert "and +26.6 points (95% interval)" in text
+    assert sentences == [NO_DIFFERENCE, "Confirming B doubling A's rate (from 26.7% to 53.3%) would take "
+                                        "about 60 visitors on each side, so about 30 more."]
+    # 43.3% to 86.7% is +43.4 as printed, above an interval ending at +43.3.
+    text, sentences = compared(report, 13, 30, 23, 35)
+    assert "and +43.3 points (95% interval)" in text
+    assert sentences == [NO_DIFFERENCE, "B doubling A's rate (from 43.3% to 86.7%) now looks unlikely: if "
+                                        "B is better, it is probably by no more than 43.3 points."]
 
 
 def test_enough_visitors_but_the_interval_still_allows_a_doubling(report):
-    # The review's other table. A is at 30%, so 49 visitors a side would
-    # usually show a doubling (+30 points), but the interval runs to +37.2:
-    # a doubling has not been ruled out, and B's lead is not bounded below it.
-    counts = report.tally(side(report, "a", 50, 15) + side(report, "b", 50, 25), START)
-    text = "\n".join(report.results(counts))
-    assert "likely between +0.8 points and +37.2 points" in text
-    assert "p = 0.066" in text
-    sentences = report.conclusion(counts)
-    assert sentences[0].startswith("Not reliable yet, but leaning towards B")
-    assert sentences[1] == (
+    # A is at 30%, so 49 visitors a side would usually show a doubling (+30
+    # points), but the interval runs to +33.4: not ruled out, and B's lead is
+    # not bounded below it.
+    text, sentences = compared(report, 15, 50, 23, 50)
+    assert "likely between -2.9 points and +33.4 points" in text
+    assert sentences == [NO_DIFFERENCE, (
         "Each side has the 49 or so visitors a doubling of A's rate (from 30.0% to 60.0%) usually "
-        "takes to show, but the numbers still allow one: B could be up to 37.2 points ahead, so the "
-        "test needs more visitors to settle it.")
+        "takes to show, but the numbers still allow one: B could be up to 33.4 points ahead, so the "
+        "test needs more visitors to settle it.")]
 
 
 @pytest.mark.parametrize("p, shown", [
@@ -533,57 +581,94 @@ def test_p_is_never_shown_on_the_wrong_side_of_the_line(report, p, shown):
     assert report._p(p) == shown
 
 
+# Sizes a little apart from each other as well as equal ones: Fisher's test
+# and the interval disagree near the line in both directions, and unequal
+# sizes are where Fisher's p dips under 0.05 with the interval still at zero.
+NEAR = [(30, 30), (30, 32), (31, 33), (30, 34), (30, 35), (33, 36), (35, 38), (37, 40), (40, 40)]
+SWEEP = sorted({*NEAR, *((b, a) for a, b in NEAR),
+                (10, 10), (10, 20), (20, 10), (20, 20), (72, 72), (100, 104), (150, 120)})
+
+
+def reached_counts(seen: int) -> list[int]:
+    """Every count up to 40 visitors; above that, every 4th count and the five
+    at each end, where one side has almost none or almost all. Fisher's test
+    at 150 a side is slow enough that every count would take most of a minute."""
+    if seen <= 40:
+        return list(range(seen + 1))
+    return sorted({*range(0, seen + 1, 4), *range(5), *range(seen - 4, seen + 1)})
+
+
 def test_the_sentences_never_contradict_the_numbers_above_them(report):
-    """Every table from 10 to 120 visitors a side, in steps, with rates up to 50%."""
-    sizes = (10, 20, 30, 45, 60, 90, 120)
+    """Tables at those sizes, with rates from 0 to 100% on each side.
+
+    Everything is read from the printed report, as the owner reads it.
+    """
     branches = set()
-    for seen_a, seen_b in itertools.product(sizes, repeat=2):
-        for reached_a, reached_b in itertools.product(range(seen_a // 2 + 1), range(seen_b // 2 + 1)):
+    for seen_a, seen_b in SWEEP:
+        for reached_a, reached_b in itertools.product(reached_counts(seen_a), reached_counts(seen_b)):
             counts = report.Tally()
             counts.visitors["a"].update(view=seen_a, reached=reached_a)
             counts.visitors["b"].update(view=seen_b, reached=reached_b)
-            text = "\n".join(report.results(counts))
-            low, high = map(float, re.search(
-                r"likely between ([+-]\d+\.\d) points and ([+-]\d+\.\d) points", text).groups())
-            shown_p = re.search(r"p = (less than 0\.001|\S+) \(", text)[1]
-            p = report.fisher_exact([[reached_a, seen_a - reached_a], [reached_b, seen_b - reached_b]])
-            verdict, *rest = report.conclusion(counts)
+            lines = report.results(counts)
+            gap = len(lines) - 1 - lines[::-1].index("")
+            verdict, *rest = lines[gap + 1:]
+            text = "\n".join(lines)
             case = (reached_a, seen_a, reached_b, seen_b, verdict, rest)
 
-            # Never "chance" while the printed interval leaves zero out.
-            if "small enough to be chance" in verdict:
-                assert low <= 0 <= high, case
-                branches.add("chance")
-            if verdict.startswith("Not reliable yet, but leaning towards"):
-                assert (low > 0) if "towards B" in verdict else (high < 0), case
-                branches.add("leaning")
-            # A winner only where Fisher's test supports one, and on the
-            # interval's side of zero.
-            if "reliably ahead" in verdict:
-                assert p < 0.05 and min(seen_a, seen_b) >= report.MIN_VISITORS, case
-                assert low >= 0 if verdict.startswith("B") else high <= 0, case
-                branches.add("reliable")
-            else:
-                assert p >= 0.05 or min(seen_a, seen_b) < report.MIN_VISITORS, case
-            # The p shown is on the same side of 0.05 as the p the verdict used.
+            assert "-0.0" not in text, case
+            rate_a, rate_b = map(float, re.search(r"as a share[^\n]*?(\d+\.\d)%\s+(\d+\.\d)%", text).groups())
+            low, high = map(float, re.search(
+                r"likely between (0\.0|[+-]\d+\.\d) points and (0\.0|[+-]\d+\.\d) points", text).groups())
+            shown_p = re.search(r"p = (less than 0\.001|\S+) \(", text)[1]
+            p = report.fisher_exact([[reached_a, seen_a - reached_a], [reached_b, seen_b - reached_b]])
             if shown_p != "less than 0.001":
                 assert (float(shown_p) < 0.05) == (p < 0.05), case
                 assert float(shown_p) != 0.05 or p == 0.05, case
-            # No bound on B's lead tighter than the interval's upper end, and
-            # a doubling called unlikely only when it lies above the interval.
+
+            # The verdict: a winner only when Fisher's test and the printed
+            # interval both say so; "no difference" only when neither does;
+            # a borderline lean, with nothing said about chance, when they
+            # disagree. Its side is the one with the higher printed rate.
+            fisher, interval = p < 0.05, low > 0 or high < 0
+            leader = "B" if rate_b > rate_a else "A"
+            if min(seen_a, seen_b) < report.MIN_VISITORS:
+                assert verdict.startswith("Too early to tell"), case
+                branches.add("too early")
+            elif fisher and interval:
+                assert rate_a != rate_b and (low > 0) == (leader == "B"), case
+                assert verdict == reliably_ahead(leader) and rest == [], case
+                branches.add("reliable")
+            elif fisher or interval:
+                assert rate_a != rate_b, case
+                assert [verdict, *rest] == [borderline(leader), KEEP_RUNNING], case
+                branches.add("borderline, Fisher only" if fisher else "borderline, interval only")
+            else:
+                assert verdict == NO_DIFFERENCE, case
+                branches.add("no difference")
+            assert "chance" not in " ".join(rest), case
+
+            # What is said about B doubling A's rate agrees with the
+            # "from x% to y%" it shows and the interval's printed upper end.
             for sentence in rest:
-                bound = re.search(r"no more than (\d+\.\d) points", sentence)
-                if bound:
-                    assert float(bound[1]) >= high, case
-                    branches.add("bounded")
+                shown = re.search(r"\(from (\d+\.\d)% to (\d+\.\d)%\)", sentence)
+                if not shown:
+                    continue
+                doubling = round(float(shown[2]) - float(shown[1]), 1)
                 if "now looks unlikely" in sentence:
-                    assert high < 100 * reached_a / seen_a, case
-                allowed = re.search(r"could be up to (\d+\.\d) points ahead", sentence)
-                if allowed:
-                    assert float(allowed[1]) == high, case
-                    branches.add("allowed")
-                assert "less than that" not in sentence, case
-    assert branches == {"chance", "leaning", "reliable", "bounded", "allowed"}
+                    assert high < doubling and min(seen_a, seen_b) >= report.MIN_VISITORS, case
+                    bound = re.search(r"no more than (\d+\.\d) points", sentence)
+                    assert float(bound[1]) == high if bound else high <= 0, case
+                    branches.add("unlikely")
+                elif "still allow one" in sentence:
+                    allowed = re.search(r"could be up to (\d+\.\d) points ahead", sentence)
+                    assert float(allowed[1]) == high >= doubling, case
+                    branches.add("still allowed")
+                else:
+                    assert sentence.startswith("Confirming"), case
+                    assert high >= doubling or min(seen_a, seen_b) < report.MIN_VISITORS, case
+                    branches.add("confirming")
+    assert branches == {"too early", "reliable", "borderline, Fisher only", "borderline, interval only",
+                        "no difference", "unlikely", "still allowed", "confirming"}
 
 
 def test_a_rate_of_half_or_more_cannot_double(report):
