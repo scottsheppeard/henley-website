@@ -143,8 +143,11 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 .henley-ab-band{background-color:var(--e-global-color-e955d39);padding:60px 30px 60px 30px;}
 .henley-ab-band .elementor-button-wrapper{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px 28px;}
 /* 44px tall, so a finger can tap it. Two classes, to outrank Elementor's ".elementor a", which
-   would take the underline away; the hover is then the theme's gold for links, restated. */
-.henley-ab-band .henley-ab-band__call{display:inline-flex;align-items:center;min-height:44px;font-family:var(--e-global-typography-text-font-family),Sans-serif;font-size:18px;font-weight:400;color:var(--e-global-color-primary);text-decoration:underline;text-underline-offset:3px;white-space:nowrap;}
+   would take the underline away; the hover is then the theme's gold for links, restated.
+   The site's blue on white is 4.36:1, under the 4.5:1 normal text needs, so the link is large
+   text (19px bold, over 14pt bold), which needs 3:1. Bold is 700 because checkers such as
+   Lighthouse count bold from 700; the page's Lato has no 600 face, so 600 would look the same. */
+.henley-ab-band .henley-ab-band__call{display:inline-flex;align-items:center;min-height:44px;font-family:var(--e-global-typography-text-font-family),Sans-serif;font-size:19px;font-weight:700;color:var(--e-global-color-primary);text-decoration:underline;text-underline-offset:3px;white-space:nowrap;}
 .henley-ab-band .henley-ab-band__call:hover,.henley-ab-band .henley-ab-band__call:focus{color:var(--e-global-color-accent);}
 @media(max-width:767px){
 /* Less below than the site's 50px: the phone link's tap room already adds to it. */

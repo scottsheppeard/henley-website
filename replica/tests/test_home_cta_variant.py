@@ -143,6 +143,20 @@ def test_the_band_styles_are_in_the_head_and_reach_nothing_else():
         assert re.match(rb"\.henley-ab-band(__[a-z]+)?(?![\w-])", selector), selector
 
 
+def test_the_phone_link_is_large_text():
+    # The site's blue on white is 4.36:1, short of the 4.5:1 normal text needs
+    # and over the 3:1 of large text: 14pt (18.67px) bold or more. Bold is
+    # 700 to the checkers (Lighthouse's counts from 700), not 600.
+    variant = VARIANT.read_bytes()
+    (style,) = STYLE.findall(variant)
+    rules = re.sub(rb"/\*.*?\*/", b"", style, flags=re.S)
+    (declarations,) = re.findall(rb"\.henley-ab-band \.henley-ab-band__call\{([^}]*)\}", rules)
+    size = re.search(rb"(?:^|;)font-size:(\d+(?:\.\d+)?)px(?:;|$)", declarations)
+    weight = re.search(rb"(?:^|;)font-weight:(\d+)(?:;|$)", declarations)
+    assert size and float(size[1]) >= 18.67, declarations
+    assert weight and int(weight[1]) >= 700, declarations
+
+
 def test_a_and_every_other_page_have_no_band():
     home = HOME.read_bytes()
     for name in (b"henley-ab-band", b"data-ab-cta", b"henley-ab-home-css"):
