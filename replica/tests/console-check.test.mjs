@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { once } from 'node:events';
-import { checkOrigin } from '../console-check.mjs';
+import { checkOrigin, defaultPaths } from '../console-check.mjs';
 
 const html = (body) => `<!doctype html><html><body>${body}</body></html>`;
 
@@ -67,6 +67,13 @@ test('browser fixture: an external failed request is reported but passes', async
   assert.equal(result.fatalFindings, 0);
   assert.ok(result.externalWarnings > 0);
   assert.match(lines.join('\n'), /external: failed .*127\.0\.0\.1:1/);
+});
+
+test('the pages it checks: every page in the manifest, the second news page, the facts page and the probe', () => {
+  const manifest = { urls: [{ path: '/' }, { path: '/contact/' }] };
+  assert.deepEqual(defaultPaths(manifest), [
+    '/', '/contact/', '/news/page/2/', '/at-a-glance/', '/no-such-page-console-check/',
+  ]);
 });
 
 test('browser fixture: the expected main-document 404 passes but the same probe at 500 fails', async () => {

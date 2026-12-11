@@ -3,7 +3,7 @@
   "origin": "https://thehenley.com.au",
   "fetched_at": "2026-09-23T06:08:44Z",
   "counts": {
-    "page": 28,
+    "page": 29,
     "404": 1,
     "feed": 2,
     "sitemap": 4,
@@ -33,6 +33,13 @@
       "kind": "page",
       "bytes": 62247,
       "sha256": "a2c328d5919e908cd0546e623eddd19a497b562f98737844d841e63cc7e13e9c"
+    },
+    {
+      "file": "at-a-glance/index.html",
+      "url": "https://thehenley.com.au/at-a-glance/",
+      "kind": "page",
+      "bytes": 76695,
+      "sha256": "1bd4f21b08ec341bdd72981f81340e9b83a5cbedcf3d86c11f79ab39b3db5aed"
     },
     {
       "file": "contact/index.html",
@@ -199,8 +206,8 @@
       "file": "sitemap-pages.xml",
       "url": "https://thehenley.com.au/page-sitemap.xml",
       "kind": "sitemap",
-      "bytes": 2120,
-      "sha256": "3150ace90a512648c24cb4e50bc0a55cd4e357141b2e062cd9e899f75fee70e3"
+      "bytes": 2233,
+      "sha256": "e0129617ec4b626eb1ac51745786ad4c5e80c35dd1161c176467082168955e36"
     },
     {
       "file": "sitemap-posts.xml",

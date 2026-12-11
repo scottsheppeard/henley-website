@@ -44,9 +44,16 @@ export function classifyConsoleError(text) {
   return 'fatal';
 }
 
+// Every page the old site published, the second news page, the facts page
+// (added 11 December 2026, linked from no page and so in no list of the old
+// site's addresses) and the 404 probe.
+export function defaultPaths(manifest) {
+  return [...manifest.urls.map((u) => u.path), '/news/page/2/', '/at-a-glance/', probePath];
+}
+
 export async function checkOrigin(base, { paths, widths = [390, 1280], log = console.log } = {}) {
   const manifest = JSON.parse(readFileSync('source/migration-manifest.json', 'utf8'));
-  const checkPaths = paths ?? [...manifest.urls.map((u) => u.path), '/news/page/2/', probePath];
+  const checkPaths = paths ?? defaultPaths(manifest);
   const browser = await chromium.launch();
   let fatalFindings = 0;
   let externalWarnings = 0;

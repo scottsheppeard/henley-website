@@ -598,6 +598,27 @@ def test_run_preserves_legacy_files_from_the_web_root(tmp_path, monkeypatch, cap
     assert record["counts"]["preserved"] == 3
 
 
+def test_the_committed_manifest_records_every_file_in_site_as_it_now_is():
+    """Files are edited and added by hand since cutover (see the README's
+    list of changes); each one's entry, and the counts, must follow."""
+    from pathlib import Path
+
+    site = Path(export.__file__).resolve().parent / "site"
+    record = json.loads((site.parent / "manifest.json").read_text(encoding="utf-8"))
+    entries = {entry["file"]: entry for entry in record["files"]}
+    assert len(entries) == len(record["files"]), "a file is recorded twice"
+    on_disk = sorted(p.relative_to(site).as_posix() for p in site.rglob("*") if p.is_file())
+    assert sorted(entries) == on_disk
+    for name in on_disk:
+        raw = (site / name).read_bytes()
+        assert (entries[name]["bytes"], entries[name]["sha256"]) == \
+            (len(raw), hashlib.sha256(raw).hexdigest()), name
+    kinds: dict[str, int] = {}
+    for entry in record["files"]:
+        kinds[entry["kind"]] = kinds.get(entry["kind"], 0) + 1
+    assert record["counts"] == kinds
+
+
 def test_run_refuses_a_preserved_glob_that_matches_nothing(tmp_path, monkeypatch, capture, form_html):
     """A typo in a glob would otherwise silently drop every file it was meant
     to keep, and nothing on the site would look wrong."""
