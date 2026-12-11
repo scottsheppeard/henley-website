@@ -1,0 +1,39 @@
+<style id='henley-ab-home-css'>
+/* The home page test's call-to-action band, in variant B only (added 2026-12-11).
+   The button carries the classes of the page's own "Enquire Today" button, so the page's
+   Elementor rules make it the same gold button; these rules give the band its white ground,
+   its spacing, and the phone link beside the button. */
+.henley-ab-band{background-color:var(--e-global-color-e955d39);padding:60px 30px 60px 30px;}
+.henley-ab-band .elementor-button-wrapper{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px 28px;}
+/* 44px tall, so a finger can tap it. Two classes, to outrank Elementor's ".elementor a", which
+   would take the underline away; the hover is then the theme's gold for links, restated. */
+.henley-ab-band .henley-ab-band__call{display:inline-flex;align-items:center;min-height:44px;font-family:var(--e-global-typography-text-font-family),Sans-serif;font-size:18px;font-weight:400;color:var(--e-global-color-primary);text-decoration:underline;text-underline-offset:3px;white-space:nowrap;}
+.henley-ab-band .henley-ab-band__call:hover,.henley-ab-band .henley-ab-band__call:focus{color:var(--e-global-color-accent);}
+@media(max-width:767px){
+/* Less below than the site's 50px: the phone link's tap room already adds to it. */
+.henley-ab-band{padding:40px 20px 40px 20px;}
+/* On a phone the label takes two lines and the phone link goes below the button. */
+.henley-ab-band .elementor-button-wrapper{flex-direction:column;}
+.henley-ab-band .elementor-button{line-height:1.3;}
+}
+</style>
+				<section class="elementor-section elementor-top-section elementor-element elementor-section-boxed elementor-section-height-default elementor-section-height-default henley-ab-band" data-element_type="section">
+						<div class="elementor-container elementor-column-gap-default">
+					<div class="elementor-column elementor-col-100 elementor-top-column elementor-element" data-element_type="column">
+			<div class="elementor-widget-wrap elementor-element-populated">
+						<div class="elementor-element elementor-align-center elementor-widget elementor-widget-button" data-element_type="widget" data-widget_type="button.default">
+				<div class="elementor-widget-container">
+									<div class="elementor-button-wrapper">
+					<a class="elementor-button elementor-button-link elementor-size-sm" href="/luxury-retirement-living/" data-ab-cta="tour">
+						<span class="elementor-button-content-wrapper">
+									<span class="elementor-button-text">Explore Luxury Apartments &amp; Book a Tour</span>
+					</span>
+					</a>
+					<a class="henley-ab-band__call" href="tel:+61755912111">or call 07 5591 2111</a>
+				</div>
+								</div>
+				</div>
+					</div>
+		</div>
+					</div>
+		</section>

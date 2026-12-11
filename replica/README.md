@@ -139,6 +139,19 @@ Only these changes are intended; `tests/test_export.py` pins them.
   tracker which variant the page is. The tracker and the rest of the test are
   in `replica/experiments/home-cta/`; ending the test removes the tags and
   the marker with it. `tests/test_home_cta_pages.py` pins where they are.
+  Variant B, which the server sends to half of the home page's visitors, is
+  not in `site/`: it is `experiments/home-cta/b.html`, built by
+  `experiments/home-cta/build_variant.py` from `site/index.html` and
+  `experiments/home-cta/band.html`. B is the home page with the marker saying
+  `b`, one `<style id='henley-ab-home-css'>` block in the head, and a band
+  after the opening photograph and again before the footer: the page's gold
+  button, "Explore Luxury Apartments & Book a Tour", to
+  `/luxury-retirement-living/` (it carries `data-ab-cta="tour"`, which the
+  tracker counts), and beside it "or call 07 5591 2111" as a
+  `tel:+61755912111` link. After any edit to `site/index.html`, run
+  `python3 replica/experiments/home-cta/build_variant.py`;
+  `tests/test_home_cta_variant.py` fails until B is rebuilt, and pins that B
+  is A with those additions and nothing else.
 - Replaced after cutover (2026-09-24): the Village Comparison Document. The
   23 September 2026 revision is at
   `wp-content/uploads/2026/09/Henley-Form-3-VCD-23-September-2026.pdf` and
