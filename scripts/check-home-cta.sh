@@ -142,8 +142,8 @@ status="$(fetch index /index.html -H "Cookie: henley_ab_home=b; henley_ab_id=$KN
 # ── The split: visitors without cookies ─────────────────────────────────────
 #
 # 200 requests put about 100 on each side; 35% to 65% is about four standard
-# deviations either way, so a fair split fails here about once in 10,000 runs
-# and a broken one (all A, all B, or a lopsided split) fails every time.
+# deviations either way, so a fair split fails here about once in 70,000 runs,
+# while one side only, or a split as uneven as 80/20, practically always fails.
 echo
 not_ok=0; wrong_variant=0; wrong_id=0; extra=0; b_count=0
 : > "$TMP/ids"
