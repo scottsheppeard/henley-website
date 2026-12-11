@@ -12,7 +12,8 @@ The list is `deploy/superseded-documents.conf`. These tests derive what it
 must hold from the files instead of repeating it, so publishing a new
 revision fails the suite until the one it replaces has its line. The
 superseded files stay on disk and in the manifest: removing a line serves
-the file again.
+the file again, though browsers and crawlers that have already seen the 301
+may keep following it.
 
 What a running server answers is checked by `scripts/check-urls.sh --strict`,
 from the `superseded` lists in `source/migration-manifest.json`.
@@ -22,6 +23,7 @@ from __future__ import annotations
 
 import json
 import re
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -80,10 +82,13 @@ def _upload_pdfs() -> list[str]:
 
 
 def _expected() -> dict[str, str]:
-    """Every dated revision that is not the current one -> its stable address."""
+    """Every dated revision that is not the current one -> its stable address.
+
+    A PDF that is neither document has no redirect."""
     aliases = _aliases()
     current = _current()
-    return {path: aliases[_kind(path)] for path in _upload_pdfs() if path not in current}
+    return {path: aliases[_kind(path)] for path in _upload_pdfs()
+            if path not in current and _kind(path) is not None}
 
 
 def _conf_lines() -> list[str]:
@@ -102,12 +107,25 @@ def _redirects() -> dict[str, str]:
     return found
 
 
-def test_every_pdf_in_uploads_is_a_revision_of_one_of_the_two_documents():
-    # If another kind of PDF is ever uploaded, say here what it is, so the
-    # rule below does not quietly start or stop covering it.
+def test_the_uploads_hold_the_revisions_of_the_two_documents():
     pdfs = _upload_pdfs()
-    assert len(pdfs) >= 18
-    assert [path for path in pdfs if _kind(path) is None] == []
+    assert len([path for path in pdfs if _kind(path)]) >= 18
+    assert _current() <= set(pdfs)
+
+
+def test_a_pdf_that_is_neither_document_has_no_redirect(monkeypatch):
+    # A brochure or menu uploaded one day is not a revision of either
+    # document: it is served like any other upload, and the suite still runs.
+    other = "/wp-content/uploads/2027/02/The-Henley-Dining-Menu.pdf"
+    real = _upload_pdfs()
+    monkeypatch.setattr(sys.modules[__name__], "_upload_pdfs", lambda: sorted(real + [other]))
+    assert _kind(other) is None
+    expected = _expected()
+    assert other not in expected
+    assert expected == {path: alias for path, alias in _redirects().items()}
+    for path in real:
+        if _kind(path) is None:
+            assert path not in _redirects(), path
 
 
 def test_each_line_is_one_exact_match_redirect_to_a_relative_address():

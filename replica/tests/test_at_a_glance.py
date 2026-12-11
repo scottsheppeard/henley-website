@@ -44,6 +44,7 @@ PAGE = SITE / "at-a-glance" / "index.html"
 DISCLAIMER = SITE / "disclaimer" / "index.html"
 SITEMAP = SITE / "sitemap-pages.xml"
 SITEMAP_INDEX = SITE / "sitemap-index.xml"
+ADDRESSES = ROOT / "source" / "migration-manifest.json"
 VARIANT_B = ROOT / "replica" / "experiments" / "home-cta" / "b.html"
 MANIFEST = ROOT / "replica" / "manifest.json"
 VCD = SITE / "documents" / "village-comparison-document.pdf"
@@ -557,6 +558,13 @@ def test_the_sitemap_index_says_the_pages_sitemap_changed_when_the_page_was_adde
     assert lastmods["https://thehenley.com.au/sitemap-posts.xml"] == "2023-07-04T01:21:21+00:00"
 
 
+def test_check_urls_asserts_it_on_a_deployed_site():
+    # scripts/check-urls.sh --strict expects a 200 HTML page whose canonical is
+    # itself for each "expect": "200" entry of the address manifest.
+    extra = {entry["path"]: entry for entry in json.loads(ADDRESSES.read_text(encoding="utf-8"))["extra_urls"]}
+    assert extra["/at-a-glance/"]["expect"] == "200"
+
+
 def test_the_manifest_records_the_page():
     entries = {entry["file"]: entry for entry in json.loads(MANIFEST.read_text())["files"]}
     for name, kind, url in (("at-a-glance/index.html", "page", URL),
@@ -626,6 +634,20 @@ def test_the_documents_the_page_was_checked_against_are_still_the_current_ones()
             "replica/site/at-a-glance/index.html and in replica/site/llms.txt against the new "
             "document, correct them and the figures in this file, and only then set this pin to "
             f"{actual}.")
+
+
+def test_each_current_dated_copy_is_the_file_behind_its_stable_address():
+    # The pin above follows the stable address. A new dated revision published
+    # without being copied over the stable address would leave the pin green
+    # while the pages and this one still pointed at the old document.
+    for document in json.loads(ADDRESSES.read_text(encoding="utf-8"))["documents"]:
+        dated = hashlib.sha256((SITE / document["path"].lstrip("/")).read_bytes()).hexdigest()
+        stable = hashlib.sha256((SITE / document["alias"].lstrip("/")).read_bytes()).hexdigest()
+        assert dated == stable, (
+            f"{document['alias']} is not the same file as {document['path']}, the current dated "
+            "copy named in source/migration-manifest.json. Copy the new dated file over the stable "
+            "address as well (replica/README.md, 'To publish a new Village Comparison Document or "
+            "Schedule of Fees').")
 
 
 PDFTOTEXT = shutil.which("pdftotext")

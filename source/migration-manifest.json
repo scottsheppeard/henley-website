@@ -7,7 +7,7 @@
     "sitemap_urls": 27,
     "pages": 11,
     "posts": 16,
-    "extra_urls": 9,
+    "extra_urls": 11,
     "shortlinks": 25,
     "documents": 2,
     "preserved": 4
@@ -516,6 +516,18 @@
       "path": "/no-such-page-please-404/",
       "note": "Reference 404 behaviour.",
       "expect": "404",
+      "live": null
+    },
+    {
+      "path": "/at-a-glance/",
+      "note": "Added 11 December 2026 (Scott), not a WordPress address: the facts page, linked from no page; in the pages sitemap and /llms.txt.",
+      "expect": "200",
+      "live": null
+    },
+    {
+      "path": "/llms.txt",
+      "note": "Added 11 December 2026 (Scott), not a WordPress address: the site described for AI assistants, served as text/plain.",
+      "expect": "200",
       "live": null
     }
   ],

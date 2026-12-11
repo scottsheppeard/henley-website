@@ -224,8 +224,10 @@ def content_is_right(path, response):
         return True, ""
 
     if kind == "text":
-        if "text/" not in response.content_type:
-            return False, f"content-type {response.content_type or 'missing'}"
+        # robots.txt and llms.txt. A fallback location answering with a page
+        # is also text/, so only text/plain counts.
+        if "text/plain" not in response.content_type:
+            return False, f"content-type {response.content_type or 'missing'}, not text/plain"
         return True, ""
 
     # HTML. The canonical link is the page saying which page it is, and every

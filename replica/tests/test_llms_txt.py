@@ -31,6 +31,14 @@ def _text() -> str:
     return LLMS.read_bytes().decode("utf-8")
 
 
+def test_check_urls_asserts_it_on_a_deployed_site():
+    # scripts/check-urls.sh --strict expects a 200 text/plain answer for each
+    # "expect": "200" entry of the address manifest that ends .txt.
+    addresses = json.loads((ROOT / "source" / "migration-manifest.json").read_text(encoding="utf-8"))
+    extra = {entry["path"]: entry for entry in addresses["extra_urls"]}
+    assert extra["/llms.txt"]["expect"] == "200"
+
+
 def test_every_dollar_amount_in_it_is_on_the_facts_page():
     (main,) = re.findall(r'<main id="content" class="henley-facts-page">(.*?)</main>',
                          FACTS_PAGE.read_bytes().decode("utf-8"), re.S)

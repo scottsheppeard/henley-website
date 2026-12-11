@@ -88,23 +88,45 @@ will overwrite it with what WordPress serves, so an edit that must survive a
 refresh needs to be made in WordPress while it exists, or the refresh skipped.
 After cutover `site/` is the only source.
 
-To publish a new Village Comparison Document or Schedule of Fees: copy the PDF
-to a new dated path under `site/wp-content/uploads/<yyyy>/<mm>/` (that path is
-long-cached and must never change) and over the alias under `site/documents/`
-(served `no-cache`, and what the pages link to). Point the `documents` entry in
-`source/migration-manifest.json` at the new dated path and move the old one
-into that entry's `superseded` list, and add a line for the old path to
-`deploy/superseded-documents.conf`, so that it redirects to the alias like
-every earlier revision. Update `manifest.json` (alias hash and source, the new
-dated file as an `asset`, the superseded one as `preserved`, counts). Then
-re-check every figure on `/at-a-glance/` and in `site/llms.txt` against the
-new document, correct them (and the figures in `tests/test_at_a_glance.py`),
-update the "as at" and "dated" dates in both files, and only then set the
-freshness pin, `CHECKED_AGAINST` in `tests/test_at_a_glance.py`, to the new
-file's SHA-256, which the failing test prints. The suite fails until the old
-dated path has its redirect and until the pin is updated. Run the tests,
-deploy nonprod, run `scripts/check-urls.sh --strict`, then deploy prod and
-check again.
+To publish a new Village Comparison Document or Schedule of Fees, in this
+order:
+
+1. Copy the PDF to a new dated path under `site/wp-content/uploads/<yyyy>/<mm>/`
+   (long-cached, so that path must never change) and over the stable copy
+   under `site/documents/` (`village-comparison-document.pdf` or
+   `schedule-of-fees.pdf`: served `no-cache`, and what the pages link to). The
+   suite fails while the two differ.
+2. Point the `documents` entry in `source/migration-manifest.json` at the new
+   dated path, move the old dated path into that entry's `superseded` list,
+   and add a line for it to `deploy/superseded-documents.conf`, so that it
+   answers 301 with the stable address like every earlier revision. The suite
+   fails until both are done.
+3. Re-check every figure on `/at-a-glance/` (`site/at-a-glance/index.html`)
+   and in `site/llms.txt` against the new document, and correct them and the
+   figures pinned in `tests/test_at_a_glance.py`.
+4. Update the "as at" and "dated" dates in both files, and the dates the two
+   test files pin (`tests/test_at_a_glance.py`, and for the Village Comparison
+   Document `tests/test_llms_txt.py`).
+5. Change the facts page's dates to the day of the change: its
+   `article:modified_time` and JSON-LD `dateModified` (`MODIFIED` in
+   `tests/test_at_a_glance.py`), its `<lastmod>` in `site/sitemap-pages.xml`,
+   and that sitemap's `<lastmod>` in `site/sitemap-index.xml`.
+6. Set the freshness pin, `CHECKED_AGAINST` in `tests/test_at_a_glance.py`,
+   to the new file's SHA-256, which the failing test prints. It says the page
+   and `llms.txt` were checked against that file, so it comes after steps 3
+   to 5, not before.
+7. For a Village Comparison Document, update the Currency paragraph in
+   `docs/village-comparison-document.md`.
+8. Last, because every step above changes files, update `manifest.json` for
+   every file touched: the new dated file as an `asset`, the old one as
+   `preserved`, the stable copy's hash and source, the facts page,
+   `llms.txt`, both sitemaps, and the counts.
+9. Run the tests, deploy nonprod, run `scripts/check-urls.sh --strict`, then
+   deploy prod and check again.
+
+`/supported-living/` links the dated Schedule of Fees, not its stable address,
+so after the next schedule that link reaches the new one through the
+redirect.
 
 ## The facts page, `llms.txt` and superseded documents (December 2026)
 
@@ -122,7 +144,10 @@ can read, and that none of them should be handed a superseded revision.
   fails if any other file in `site/` names it, pins every figure, pins the
   SHA-256 of the two documents it was checked against, and (where
   `pdftotext` is installed) finds each dollar amount in the document it came
-  from.
+  from. On a deployed site `scripts/check-urls.sh --strict` expects it to
+  answer 200 with HTML that names itself as canonical, and `/llms.txt` to
+  answer 200 `text/plain`: both are `extra_urls` entries in
+  `source/migration-manifest.json`.
 - `/llms.txt` (`site/llms.txt`, in the llmstxt.org shape) describes the site
   for AI assistants: a summary, the key facts, and links to the facts page,
   the two documents and the main pages, as absolute live addresses. nginx
@@ -132,7 +157,9 @@ can read, and that none of them should be handed a superseded revision.
   Schedule of Fees under `site/wp-content/uploads/` except the current one
   answers 301 with its document's stable address under `/documents/`. The
   files stay in `site/` and in `manifest.json` as `preserved`, so removing a
-  line serves the file again. The list is `deploy/superseded-documents.conf`.
+  line serves the file again, though browsers and crawlers that have already
+  seen the 301 may keep following it. The list is
+  `deploy/superseded-documents.conf`.
   The same paths are each `documents` entry's `superseded` list in
   `source/migration-manifest.json`, which is what `scripts/check-urls.sh
   --strict` reads: it asserts each 301, its target and that the target is a

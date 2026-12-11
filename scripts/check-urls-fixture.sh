@@ -102,6 +102,10 @@ routes["/sitemap-index.xml"] = (200, "application/xml", sitemap(), None)
 routes["/robots.txt"] = (200, "text/plain; charset=utf-8",
                          f"User-agent: *\nAllow: /\nSitemap: {ORIGIN}/sitemap-index.xml\n".encode(),
                          None)
+# Added 11 December 2026: the facts page and the site described for AI assistants.
+routes["/at-a-glance/"] = (200, "text/html; charset=utf-8", page("/at-a-glance/"), None)
+routes["/llms.txt"] = (200, "text/plain; charset=utf-8",
+                       b"# The Henley on Broadwater\n\n> A retirement village.\n", "public, max-age=3600")
 
 for document in manifest["documents"]:
     routes[document["path"]] = (200, "application/pdf", PDF, LONG_CACHE)
@@ -162,6 +166,13 @@ elif BREAK == "superseded-to-dated-copy":
     # Sent to today's dated file rather than the stable address: right until
     # the next revision, then one more superseded copy.
     moves[OLD_VCD] = CURRENT_VCD
+elif BREAK == "missing-facts-page":
+    del routes["/at-a-glance/"]
+elif BREAK == "missing-llms-txt":
+    del routes["/llms.txt"]
+elif BREAK == "llms-txt-as-html":
+    # The answer a fallback location would give: 200, and a page.
+    routes["/llms.txt"] = (200, "text/html; charset=utf-8", page("/llms.txt"), None)
 elif BREAK == "broken-redirect":
     # The Location is exactly what redirects.json promises. The destination is
     # not there. A header-only check calls this a pass.
@@ -319,6 +330,9 @@ expect_failure html-for-signature-image 'not an image'
 expect_failure missing-dated-pdf       '(dated) — expected 200, got 404'
 expect_failure superseded-served       'March-2026-.pdf (superseded) — expected 301, got 200'
 expect_failure superseded-to-dated-copy 'expected /documents/village-comparison-document.pdf'
+expect_failure missing-facts-page      '/at-a-glance/ — expected 200, got 404'
+expect_failure missing-llms-txt        '/llms.txt — expected 200, got 404'
+expect_failure llms-txt-as-html        '/llms.txt — content-type text/html'
 expect_failure broken-redirect         'ends 404'
 expect_failure redirect-loop           'redirect loop'
 expect_failure offsite-redirect        'off-origin'
