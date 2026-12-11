@@ -29,6 +29,11 @@ COPY replica/site /usr/share/nginx/html
 # Staff training pages (/training/). Not part of the export: they live in
 # public/ so the redesign's build carries the same files.
 COPY public/training /usr/share/nginx/html/training
+# The home page test (four weeks from December 2026): its two conf files, and
+# variant B and the tracker outside the web root, so that only the addresses
+# the conf gives them reach them. Ending the test removes these two lines.
+COPY deploy/experiment-home-cta.http.conf deploy/experiment-home-cta.conf /etc/nginx/conf.d/
+COPY replica/experiments/home-cta/b.html replica/experiments/home-cta/track.js /usr/share/nginx/experiments/home-cta/
 
 # Fail the build rather than the deploy if the config is malformed. `nginx -t`
 # creates the pid file as root; left behind, the runtime user cannot open it.

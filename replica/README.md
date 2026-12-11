@@ -97,6 +97,66 @@ long-cached and must never change) and over the alias under `site/documents/`
 superseded one as `preserved`, counts), run the tests, deploy nonprod, run
 `scripts/check-urls.sh --strict`, then deploy prod and check again.
 
+## The home page test (December 2026)
+
+For four weeks from December 2026 the home page is a test, `home-cta`: does
+a home page with a call to action bring more visitors to a way to enquire (a
+phone call, the enquiry form in view, an enquiry sent)?
+
+- **A** is today's home page, `site/index.html`.
+- **B** is the same page with a band after the opening photograph and again
+  before the footer: a button to `/luxury-retirement-living/` and a tap-to-call
+  link to 07 5591 2111. It is `experiments/home-cta/b.html`, built from A; the
+  bullet about the test under "What was changed from what WordPress served"
+  says how.
+
+To look at either, open `/?ab=a` or `/?ab=b` on dev or live. A preview sets no
+cookie and is not counted: the tracker sends nothing from an address with `ab`
+in it. `/index.html` is always A.
+
+The server answers `/` itself (`deploy/experiment-home-cta.http.conf` and
+`deploy/experiment-home-cta.conf`). A visitor without a `henley_ab_home`
+cookie of `a` or `b` gets a side at random, half and half, and the answer sets
+the cookie; a visitor with it gets that side again, for 35 days. Any answer to
+`/` also gives a visitor who has none a `henley_ab_id` visitor id, set by the
+server because Safari keeps a cookie that a script writes for only 7 days.
+Every answer to `/` is `Cache-Control: private` with `Vary: Cookie`, so no
+cache hands one visitor's side to another, and Googlebot is split like anyone
+else. The tracker, `experiments/home-cta/track.js` at `/ab/home-cta.js`, runs
+on `/`, `/contact/`, `/luxury-retirement-living/` and `/thank-you/` and
+reports each event to `/ab/hit` and to Google Analytics as
+`abhome_<variant>_<event>`. After every deploy:
+
+    scripts/check-home-cta.sh https://dev.thehenley.com.au    # and https://thehenley.com.au
+
+Results: `/ab/hit` answers 204 and keeps nothing itself; the record is the
+proxy's access log, which keeps every request line with its query string.
+`scripts/google/ab_home_report.py` reads it, with Google Analytics beside it
+as a cross-check.
+
+To end the test and keep A, remove:
+
+1. From `deploy/nginx.replica.conf`, the two `include` lines for
+   `experiment-home-cta.http.conf` and `experiment-home-cta.conf`, with their
+   comments; from `deploy/Dockerfile.replica`, the two `COPY` lines for the
+   test, with their comment. `/` then goes back to `location /` and
+   `/index.html`.
+2. `deploy/experiment-home-cta.http.conf`, `deploy/experiment-home-cta.conf`,
+   `scripts/check-home-cta.sh`, `experiments/home-cta/` and the tests
+   `tests/home-cta-track.test.mjs`, `tests/test_home_cta_pages.py`,
+   `tests/test_home_cta_variant.py` and `tests/test_home_cta_server.py`.
+3. In `site/`, as bytes: `<script src="/ab/home-cta.js" defer></script>` from
+   `index.html`, `contact/index.html`, `luxury-retirement-living/index.html`
+   and `thank-you/index.html`, and `<meta name="henley-ab-home" content="a">`
+   from `index.html`; then those four entries in `manifest.json`.
+4. This section and the bullet about the test below. Keep the report script
+   until the results are written up.
+
+To keep B instead, first copy `experiments/home-cta/b.html` over
+`site/index.html`, then do the same, removing from the new `index.html` its
+marker (`content="b"`) and the two `data-ab-cta="tour"` attributes too. The
+visitors' cookies are then read by nothing and expire within 35 days.
+
 ## What was changed from what WordPress served
 
 Only these changes are intended; `tests/test_export.py` pins them.
