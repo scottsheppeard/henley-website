@@ -34,7 +34,8 @@
   // this script reads and writes them.
   var COOKIE_ATTRIBUTES = '; Path=/; Max-Age=3024000; Secure; SameSite=Lax';
   var ID_CHARACTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
-  var ID_PATTERN = /^[A-Za-z0-9_-]{22}$/;
+  // The server's ids are 32 characters, this script's 22.
+  var ID_PATTERN = /^[A-Za-z0-9_-]{22,32}$/;
 
   var variant = null;
   var madeId = null;
@@ -56,8 +57,12 @@
     return found ? found[1] : null;
   }
 
-  // Made the first time this visitor has something to report, then kept. The
-  // copy in memory holds the page's events together if the cookie is refused.
+  // The server normally sets the id with the variant cookie, because Safari
+  // cuts a cookie written by a script to 7 days and the test runs four weeks;
+  // a valid stored id is used as it is and never rewritten. Only when none is
+  // stored is one made here, the first time there is something to report.
+  // The copy in memory holds the page's events together if the cookie is
+  // refused.
   function visitorId() {
     var stored = cookie('henley_ab_id');
     if (stored !== null && ID_PATTERN.test(stored)) return stored;

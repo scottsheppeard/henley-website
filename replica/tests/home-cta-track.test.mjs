@@ -330,13 +330,44 @@ test('the visitor id is made once, the first time there is something to send, an
   assert.equal(apartments.randoms + home.randoms, 1);
 });
 
-test('an id cookie that is not one of ours is replaced', () => {
-  const visitor = jar('henley_ab_home=a; henley_ab_id=short');
-  const page = visit(HOME, { cookies: visitor, elements: [marker('a')] });
-  const { id } = query(page.sent[0].address);
-  assert.match(id, VISITOR_ID);
-  assert.deepEqual(ours(visitor.written), [`henley_ab_id=${id}${ATTRIBUTES}`]);
-});
+// The server normally sets the id (nginx's $request_id) with the variant
+// cookie, because Safari cuts a cookie written by a script to 7 days. The
+// tracker makes its own only when no valid one is stored.
+const SERVER_ID = 'a3f9c2e81b7d4e6f9a0c5b2d8e1f7a4c';
+const TRACKER_ID = 'Zk3_x-9QpLm2Ab7cQ1w2E3';
+
+for (const [label, stored] of [
+  ['32 lowercase hex characters, as the server sets it', SERVER_ID],
+  ['22 URL-safe characters, as the tracker makes it', TRACKER_ID],
+]) {
+  test(`a stored id of ${label} is sent unchanged and never rewritten`, () => {
+    assert.match(stored, /^[A-Za-z0-9_-]{22,32}$/);
+    const visitor = jar(`henley_ab_home=a; henley_ab_id=${stored}`);
+    const call = phoneLink();
+    const apartments = visit(APARTMENTS, { cookies: visitor, elements: [enquiryForm(), call] });
+    apartments.click(call);
+    const home = visit(HOME, { cookies: visitor, elements: [marker('a')] });
+    const ids = [...apartments.sent, ...home.sent].map(({ address }) => query(address).id);
+    assert.deepEqual(ids, [stored, stored, stored]);
+    assert.ok(!visitor.written.some((cookie) => cookie.startsWith('henley_ab_id=')));
+    assert.equal(apartments.randoms + home.randoms, 0);
+  });
+}
+
+for (const [label, stored] of [
+  ['far too short', 'short'],
+  ['21 characters', TRACKER_ID.slice(0, 21)],
+  ['33 characters', `${SERVER_ID}0`],
+  ['32 characters, one not URL-safe', `${SERVER_ID.slice(0, 31)}.`],
+]) {
+  test(`a stored id of ${label} is replaced with one of the tracker's`, () => {
+    const visitor = jar(`henley_ab_home=a; henley_ab_id=${stored}`);
+    const page = visit(HOME, { cookies: visitor, elements: [marker('a')] });
+    const { id } = query(page.sent[0].address);
+    assert.match(id, VISITOR_ID);
+    assert.deepEqual(ours(visitor.written), [`henley_ab_id=${id}${ATTRIBUTES}`]);
+  });
+}
 
 // 6
 test('a click on a phone link sends call, then reached; a second click sends call only', () => {
