@@ -22,6 +22,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 SITE = ROOT / "replica" / "site"
 MANIFEST = ROOT / "replica" / "manifest.json"
+README = ROOT / "replica" / "README.md"
 
 TAG = '<script src="/ab/home-cta.js" defer></script>'
 MARKER = '<meta name="henley-ab-home" content="a">'
@@ -31,6 +32,24 @@ TRACKED = [
     "luxury-retirement-living/index.html",
     "thank-you/index.html",
 ]
+
+# What the test inserted just before </head>, newlines included, and so what
+# ending it removes (replica/README.md, "The home page test (December 2026)").
+INSERTED = {
+    "index.html": f"\n{MARKER}\n{TAG}\n",
+    "contact/index.html": f"\n{TAG}\n",
+    "luxury-retirement-living/index.html": f"\n{TAG}\n",
+    "thank-you/index.html": f"\n{TAG}\n",
+}
+# Each page's size and SHA-256 before the test, from manifest.json at commit
+# 38f2c5b, the last commit before it.
+BEFORE_THE_TEST = {
+    "index.html": (92586, "3859bdb2434153f06fbc82f3ebe5e491d24ff2707346f67c28aaecd246b5012a"),
+    "contact/index.html": (62929, "688ecde29faed8e937cf266250cfa750233b205416e0bc586846d58093a0e905"),
+    "luxury-retirement-living/index.html":
+        (81385, "9da958828fa405e1d150ae5be4476cb6b6d22f7da96fda79209827886984f9fd"),
+    "thank-you/index.html": (56069, "a1dc0044ae3a5503e1815917914992d6d1b39c375aabfa326684cfc1c5f223f7"),
+}
 
 
 def _read(path: Path) -> str:
@@ -78,3 +97,22 @@ def test_the_manifest_records_the_tracked_pages_as_they_now_are():
         raw = (SITE / name).read_bytes()
         assert entries[name]["bytes"] == len(raw), name
         assert entries[name]["sha256"] == hashlib.sha256(raw).hexdigest(), name
+
+
+def test_removing_what_the_test_inserted_gives_each_page_as_it_was_before():
+    for name, inserted in INSERTED.items():
+        raw = (SITE / name).read_bytes()
+        assert raw.count(inserted.encode()) == 1, name
+        restored = raw.replace(inserted.encode(), b"", 1)
+        assert (len(restored), hashlib.sha256(restored).hexdigest()) == BEFORE_THE_TEST[name], name
+
+
+def test_the_readme_gives_those_exact_bytes_to_remove():
+    # Written there with each newline as \n: removing only the tags, as the
+    # README once said, leaves blank lines, and the pages never come back.
+    readme = README.read_text(encoding="utf-8")
+    for name, inserted in INSERTED.items():
+        written = inserted.replace("\n", "\\n")
+        assert f"`{written}`" in readme, name
+    # And which commit's manifest entries the pages go back to.
+    assert "38f2c5b" in readme

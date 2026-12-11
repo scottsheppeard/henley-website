@@ -110,22 +110,27 @@ phone call, the enquiry form in view, an enquiry sent)?
   bullet about the test under "What was changed from what WordPress served"
   says how.
 
-To look at either, open `/?ab=a` or `/?ab=b` on dev or live. A preview sets no
-cookie and is not counted: the tracker sends nothing from an address with `ab`
-in it. `/index.html` is always A.
+To look at either, open `/?ab=a` or `/?ab=b` on dev or live. Opening either
+link once marks that browser as not counted for the rest of the test, on every
+page: the answer sets a `henley_ab_skip` cookie, and the tracker sends nothing
+from a browser that holds it. Staff should open one of those links once in
+each browser on each phone and computer they use, before the test starts or
+as soon as they can. To be counted again, clear the site's cookies.
+`/index.html` is always A.
 
 The server answers `/` itself (`deploy/experiment-home-cta.http.conf` and
 `deploy/experiment-home-cta.conf`). A visitor without a `henley_ab_home`
 cookie of `a` or `b` gets a side at random, half and half, and the answer sets
 the cookie; a visitor with it gets that side again, for 35 days. Any answer to
-`/` also gives a visitor who has none a `henley_ab_id` visitor id, set by the
-server because Safari keeps a cookie that a script writes for only 7 days.
-Every answer to `/` is `Cache-Control: private` with `Vary: Cookie`, so no
-cache hands one visitor's side to another, and Googlebot is split like anyone
-else. The tracker, `experiments/home-cta/track.js` at `/ab/home-cta.js`, runs
-on `/`, `/contact/`, `/luxury-retirement-living/` and `/thank-you/` and
-reports each event to `/ab/hit` and to Google Analytics as
-`abhome_<variant>_<event>`. After every deploy:
+`/` but a preview also gives a visitor who has none a `henley_ab_id` visitor
+id, set by the server because Safari keeps a cookie that a script writes for
+only 7 days. Every answer to `/` is `Cache-Control: private` with
+`Vary: Cookie`, so no cache hands one visitor's side to another, and
+Googlebot is split like anyone else. The tracker,
+`experiments/home-cta/track.js` at `/ab/home-cta.js`, runs on `/`,
+`/contact/`, `/luxury-retirement-living/` and `/thank-you/` and reports each
+event to `/ab/hit` and to Google Analytics as `abhome_<variant>_<event>`.
+After every deploy:
 
     scripts/check-home-cta.sh https://dev.thehenley.com.au    # and https://thehenley.com.au
 
@@ -137,18 +142,29 @@ went live:
 
     ~/.venvs/henley-google/bin/python scripts/google/ab_home_report.py --since YYYY-MM-DD --ga
 
-It prints, per side, the visitors who saw the home page, how many of them
-reached a way to enquire (the test's measure) and what they did, then whether
-the difference is reliable yet and, if not, which way it leans, what the
-numbers say about B doubling A's rate, or about how many more visitors it
-would take to tell. Without `--ga` it needs no Google libraries, and if Google cannot
-be reached it says so and reports the log alone. It counts from the start of
+Its header gives the end of the four weeks (`--since` plus 28 days). It
+prints, per side, the visitors who saw the home page, how many of them
+reached a way to enquire (the test's measure) and what they did, with B's
+rate minus A's, its 95% interval and Fisher's p. Under that measure is a
+second row, the visitors who tapped a phone link or sent an enquiry, as
+counts and shares only: following either version's button brings the
+enquiry form into view, which already counts as reaching, so this row shows
+who went further. Then one or two plain sentences. A winner is named only
+when Fisher's test and the interval agree, and only with at least 30
+visitors a side. When the two disagree the result is on the borderline: the
+report says which way it leans and asks for the full four weeks, and once
+they are up it says there is no reliable difference to act on. Otherwise it
+says the gap is small enough to be chance, with what the numbers say about
+B doubling A's rate or about how many more visitors it would take to tell.
+Without `--ga` it needs no Google libraries, and if Google cannot be
+reached it says so and reports the log alone. It counts from the start of
 `--since` in Brisbane time, only visitors who saw the home page, and leaves
 out robots and visitors seen on both sides.
 
 The proxy keeps about five weeks of logs, so the report also keeps every hit
 it reads in `/mnt/persistent/stor/henley-website-ab/home-cta-hits.csv` (time,
-side, event, visitor id and page; no address or user agent). Run it at least
+side, event, visitor id and page; no address or user agent). The first run
+that finds hits in the live log creates that file. Run the report at least
 once a fortnight while the test runs, so that no hit is rotated away before it
 is kept. For dev, add `--prefix proxy-host-4_access.log --no-store`: dev's hits
 never go in the live site's store.
@@ -161,24 +177,38 @@ To end the test and keep A, remove:
 
 1. From `deploy/nginx.replica.conf`, the two `include` lines for
    `experiment-home-cta.http.conf` and `experiment-home-cta.conf`, with their
-   comments; from `deploy/Dockerfile.replica`, the two `COPY` lines for the
-   test, with their comment. `/` then goes back to `location /` and
-   `/index.html`.
+   comments; from `deploy/Dockerfile.replica`, the test's three lines (two
+   `COPY` lines and the `RUN touch` that dates B), with their comments. `/`
+   then goes back to `location /` and `/index.html`.
 2. `deploy/experiment-home-cta.http.conf`, `deploy/experiment-home-cta.conf`,
    `scripts/check-home-cta.sh`, `experiments/home-cta/` and the tests
    `tests/home-cta-track.test.mjs`, `tests/test_home_cta_pages.py`,
    `tests/test_home_cta_variant.py` and `tests/test_home_cta_server.py`.
-3. In `site/`, as bytes: `<script src="/ab/home-cta.js" defer></script>` from
-   `index.html`, `contact/index.html`, `luxury-retirement-living/index.html`
-   and `thank-you/index.html`, and `<meta name="henley-ab-home" content="a">`
-   from `index.html`; then those four entries in `manifest.json`.
+3. In `site/`, as bytes, exactly what the test inserted just before
+   `</head>`, newlines included (`\n` is a line feed; each occurs once): from
+   `index.html`,
+   `\n<meta name="henley-ab-home" content="a">\n<script src="/ab/home-cta.js" defer></script>\n`;
+   from `contact/index.html`, `luxury-retirement-living/index.html` and
+   `thank-you/index.html`, `\n<script src="/ab/home-cta.js" defer></script>\n`.
+   Removing only the tags leaves blank lines behind. The four pages' entries
+   in `manifest.json` must then be exactly what they were at commit 38f2c5b
+   (`git show 38f2c5b:replica/manifest.json`); until step 2 removes it,
+   `tests/test_home_cta_pages.py` checks that removing these gives those
+   pages back.
 4. This section and the bullet about the test below. Keep the report script
    and `tests/test_home_cta_report.py` until the results are written up.
 
 To keep B instead, first copy `experiments/home-cta/b.html` over
-`site/index.html`, then do the same, removing from the new `index.html` its
-marker (`content="b"`) and the two `data-ab-cta="tour"` attributes too. The
-visitors' cookies are then read by nothing and expire within 35 days.
+`site/index.html`, then do the same, with two differences. In step 3, what
+comes out of the new `index.html` is B's marker and the tag,
+`\n<meta name="henley-ab-home" content="b">\n<script src="/ab/home-cta.js" defer></script>\n`,
+and the two ` data-ab-cta="tour"` attributes; its `manifest.json` entry then
+takes the new file's size and SHA-256 rather than going back to 38f2c5b's.
+In step 4, replace the bullet about the test below instead of removing it,
+with one that records the band as a permanent hand-made change: what it is,
+where it sits on the page, and that its look is one
+`<style id='henley-ab-home-css'>` block in the head. The visitors' cookies
+are then read by nothing and expire within 35 days.
 
 ## What was changed from what WordPress served
 
@@ -220,8 +250,8 @@ Only these changes are intended; `tests/test_export.py` pins them.
   `/`, `/contact/`, `/luxury-retirement-living/` and `/thank-you/`, and on `/`
   the marker `<meta name="henley-ab-home" content="a">`, which tells the
   tracker which variant the page is. The tracker and the rest of the test are
-  in `replica/experiments/home-cta/`; ending the test removes the tags and
-  the marker with it. `tests/test_home_cta_pages.py` pins where they are.
+  in `experiments/home-cta/`; ending the test removes the tags and the marker
+  with it. `tests/test_home_cta_pages.py` pins where they are.
   Variant B, which the server sends to half of the home page's visitors, is
   not in `site/`: it is `experiments/home-cta/b.html`, built by
   `experiments/home-cta/build_variant.py` from `site/index.html` and
@@ -232,7 +262,8 @@ Only these changes are intended; `tests/test_export.py` pins them.
   `/luxury-retirement-living/` (it carries `data-ab-cta="tour"`, which the
   tracker counts), and beside it "or call 07 5591 2111" as a
   `tel:+61755912111` link. After any edit to `site/index.html`, run
-  `python3 replica/experiments/home-cta/build_variant.py`;
+  `python3 replica/experiments/home-cta/build_variant.py` from the
+  repository's top directory;
   `tests/test_home_cta_variant.py` fails until B is rebuilt, and pins that B
   is A with those additions and nothing else.
 - Replaced after cutover (2026-09-24): the Village Comparison Document. The
