@@ -132,7 +132,29 @@ reports each event to `/ab/hit` and to Google Analytics as
 Results: `/ab/hit` answers 204 and keeps nothing itself; the record is the
 proxy's access log, which keeps every request line with its query string.
 `scripts/google/ab_home_report.py` reads it, with Google Analytics beside it
-as a cross-check.
+as a cross-check. From the repository's top directory, with the day the test
+went live:
+
+    ~/.venvs/henley-google/bin/python scripts/google/ab_home_report.py --since YYYY-MM-DD --ga
+
+It prints, per side, the visitors who saw the home page, how many of them
+reached a way to enquire (the test's measure) and what they did, then whether
+the difference is reliable yet and, if not, about how many more visitors it
+would take. Without `--ga` it needs no Google libraries, and if Google cannot
+be reached it says so and reports the log alone. It counts from the start of
+`--since` in Brisbane time, only visitors who saw the home page, and leaves
+out robots and visitors seen on both sides.
+
+The proxy keeps about five weeks of logs, so the report also keeps every hit
+it reads in `/mnt/persistent/stor/henley-website-ab/home-cta-hits.csv` (time,
+side, event, visitor id and page; no address or user agent). Run it at least
+once a fortnight while the test runs, so that no hit is rotated away before it
+is kept. For dev, add `--prefix proxy-host-4_access.log --no-store`: dev's hits
+never go in the live site's store.
+
+Decide at the end of the four weeks, not at the first good-looking week:
+looking every week and stopping when a difference appears lets chance pass
+for a difference more often than the 1 in 20 the report allows for.
 
 To end the test and keep A, remove:
 
@@ -150,7 +172,7 @@ To end the test and keep A, remove:
    and `thank-you/index.html`, and `<meta name="henley-ab-home" content="a">`
    from `index.html`; then those four entries in `manifest.json`.
 4. This section and the bullet about the test below. Keep the report script
-   until the results are written up.
+   and `tests/test_home_cta_report.py` until the results are written up.
 
 To keep B instead, first copy `experiments/home-cta/b.html` over
 `site/index.html`, then do the same, removing from the new `index.html` its
