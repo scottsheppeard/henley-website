@@ -98,6 +98,7 @@ function visit(href, {
   gtag = 'record',
   observer = true,
   readyState = 'interactive',
+  prerendering,
   transport = {},
   pageScript,
 } = {}) {
@@ -127,9 +128,13 @@ function visit(href, {
     set cookie(value) { cookies.write(value); },
     querySelector: (selector) => elements.find((node) => node.matches(selector)) || null,
     addEventListener(type, listener, options) {
-      record.listeners.push({ type, listener, capture: options === true || options?.capture === true });
+      record.listeners.push({
+        type, listener, capture: options === true || options?.capture === true, once: options?.once === true,
+      });
     },
   };
+  // A browser without prerendering has no such property at all.
+  if (prerendering !== undefined) window.document.prerendering = prerendering;
   const ways = {
     sendBeacon(address) {
       // A browser refuses sendBeacon called on anything but navigator.
@@ -186,6 +191,17 @@ function visit(href, {
       };
       for (const { type, listener } of record.listeners) if (type === 'click') listener(event);
       return asked;
+    },
+    // What a browser does when a prerendered page is shown: prerendering ends,
+    // then the document's prerenderingchange listeners run, those added with
+    // `once` only the first time.
+    activate() {
+      window.document.prerendering = false;
+      for (const entry of [...record.listeners]) {
+        if (entry.type !== 'prerenderingchange') continue;
+        if (entry.once) record.listeners.splice(record.listeners.indexOf(entry), 1);
+        entry.listener({ type: 'prerenderingchange' });
+      }
     },
     // What a browser's observer reports when the watched element's visible
     // share changes. A disconnected observer hears nothing more.
@@ -272,8 +288,8 @@ for (const [label, header, page] of [
   ['the home page has no marker', 'henley_ab_home=a', []],
 ]) {
   test(`a home page that is not the cookie's variant sends nothing: ${label}`, () => {
-    // The server serves the cookie's variant, so a mismatch means the cookie
-    // did not travel with the request (cookies blocked) or a stale copy.
+    // The server serves the cookie's variant, so a mismatch means a stored
+    // copy of the other variant, or a request that went without the cookie.
     const visitor = jar(header);
     const { button } = band();
     const call = phoneLink();
@@ -582,3 +598,107 @@ test('it never throws into the page, even when cookies cannot be read', () => {
   const page = visit(HOME, { cookies: refusing, elements: [marker('a')] });
   assert.deepEqual(page.sent, []);
 });
+
+// Not counted: every answer to a preview (/?ab=a, /?ab=b) sets henley_ab_skip,
+// so staff who look at the test are left out of it from then on, on every
+// page, even when they come back to / without the preview and follow the
+// band's button.
+test('a browser holding the not-counted cookie sends nothing on any page and writes nothing', () => {
+  const header = 'henley_ab_home=b; henley_ab_id=Zk3_x-9QpLm2Ab7cQ1w2E3; henley_ab_skip=1';
+  const visitor = jar(header);
+  const { button } = band();
+  const call = phoneLink();
+  const home = visit(HOME, { cookies: visitor, elements: [marker('b')] });
+  home.click(button);
+  home.click(call);
+  const contactCall = phoneLink('tel:07 5591 2111');
+  const contact = visit(CONTACT, { cookies: visitor, elements: [enquiryForm(), contactCall] });
+  contact.intersect(1);
+  contact.load();
+  contact.click(contactCall);
+  const thanksJar = jar(`${header}; ${STORED_ENQUIRY}`);
+  const thanks = visit(`${THANK_YOU}?sent=1`, { cookies: thanksJar, pageScript: enquiryEvent });
+  assert.ok(thanks.window.dataLayer.some((entry) => entry && entry.event === 'enquiry_submitted'),
+    'the page did push enquiry_submitted, so there was an enquiry to report');
+  for (const page of [home, contact, thanks]) {
+    assert.deepEqual(page.sent, []);
+    assert.deepEqual(page.analytics, []);
+    assert.deepEqual(page.listeners, []);
+    assert.deepEqual(page.observers, []);
+    assert.deepEqual(page.loads, []);
+  }
+  assert.deepEqual(visitor.written, []);
+  assert.deepEqual(ours(thanksJar.written), []);
+});
+
+for (const skip of ['henley_ab_skip=0', 'henley_ab_skip=', 'henley_ab_skip=yes']) {
+  test(`the not-counted cookie works whatever its value: ${skip}`, () => {
+    // No id is stored, so a counted visitor would have one made and written.
+    const visitor = jar(`henley_ab_home=a; ${skip}`);
+    const page = visit(HOME, { cookies: visitor, elements: [marker('a')] });
+    assert.deepEqual(page.sent, []);
+    assert.deepEqual(page.listeners, []);
+    assert.deepEqual(visitor.written, []);
+    assert.equal(page.randoms, 0);
+  });
+}
+
+// Prerendering: a browser can load a page before the visitor asks for it (the
+// address bar's best guess), and may never show it. Nothing is sent until
+// the page is shown.
+test('a prerendered home page sends its view only once it is shown, and only once', () => {
+  const visitor = jar('henley_ab_home=a; henley_ab_id=Zk3_x-9QpLm2Ab7cQ1w2E3');
+  const page = visit(HOME, { cookies: visitor, elements: [marker('a')], prerendering: true });
+  assert.deepEqual(page.sent, []);
+  assert.deepEqual(page.analytics, []);
+  assert.deepEqual(page.listeners.map(({ type }) => type), ['prerenderingchange']);
+
+  page.activate();
+  assert.deepEqual(page.events(), ['view']);
+  assert.deepEqual(page.names(), ['abhome_a_view']);
+  page.activate();
+  assert.deepEqual(page.events(), ['view']);
+  // Shown, it listens for clicks as any page does.
+  assert.deepEqual(page.listeners.map(({ type, capture }) => [type, capture]), [['click', true]]);
+  page.click(phoneLink());
+  assert.deepEqual(page.events(), ['view', 'call', 'reached']);
+});
+
+test('a prerendered page watches no form and reports no enquiry until it is shown', () => {
+  const contact = visit(CONTACT, { cookies: jar('henley_ab_home=a'), elements: [enquiryForm()], prerendering: true });
+  assert.deepEqual(contact.observers, []);
+  contact.intersect(1);
+  assert.deepEqual(contact.sent, []);
+  contact.activate();
+  assert.equal(contact.observers.length, 1);
+  contact.intersect(1);
+  assert.deepEqual(contact.events(), ['form_seen', 'reached']);
+
+  const thanks = visit(`${THANK_YOU}?sent=1`, {
+    cookies: jar(`henley_ab_home=b; ${STORED_ENQUIRY}`), pageScript: enquiryEvent, prerendering: true,
+  });
+  assert.deepEqual(thanks.sent, []);
+  thanks.activate();
+  assert.deepEqual(thanks.events(), ['enquiry', 'reached']);
+});
+
+test('a page that is not prerendering does not wait', () => {
+  const page = visit(HOME, { cookies: jar('henley_ab_home=b'), elements: [marker('b')], prerendering: false });
+  assert.deepEqual(page.events(), ['view']);
+  assert.deepEqual(page.listeners.map(({ type }) => type), ['click']);
+});
+
+for (const [label, href, header] of [
+  ['not in the test', HOME, ''],
+  ['holding the not-counted cookie', HOME, 'henley_ab_home=a; henley_ab_skip=1'],
+  ['on a preview', `${HOME}?ab=a`, 'henley_ab_home=a'],
+]) {
+  test(`a prerendered page for a browser ${label} does not even wait`, () => {
+    const visitor = jar(header);
+    const page = visit(href, { cookies: visitor, elements: [marker('a')], prerendering: true });
+    assert.deepEqual(page.listeners, []);
+    page.activate();
+    assert.deepEqual(page.sent, []);
+    assert.deepEqual(visitor.written, []);
+  });
+}

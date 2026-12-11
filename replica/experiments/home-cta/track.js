@@ -21,11 +21,16 @@
    report, and to Google Analytics as abhome_<variant>_<event>, a name that
    can be reported without any Analytics setting.
 
-   Nothing is sent for a visitor without a variant, for a home page that is
-   not the cookie's variant (cookies blocked, or a stale copy), or for a
-   preview (?ab=a, ?ab=b). It never changes what a click does, never throws
-   into the page, and sends nothing personal: a random visitor id and the
-   page's path. replica/tests/home-cta-track.test.mjs runs it. */
+   Nothing is ever sent from a browser that holds the henley_ab_skip cookie,
+   which the server sets on every preview (/?ab=a, /?ab=b): staff who look at
+   the test are left out of it, on every page, from then on. Nothing is sent
+   for a visitor without a variant, for a home page that is not the cookie's
+   variant (a stored copy of the other variant, or a request that went
+   without the cookie), or from a preview's own address. A page the browser
+   prerenders sends nothing until it is shown. It never changes what a click
+   does, never throws into the page, and sends nothing personal: a random
+   visitor id and the page's path. replica/tests/home-cta-track.test.mjs runs
+   it. */
 (function () {
   'use strict';
 
@@ -159,7 +164,19 @@
     return false;
   }
 
+  function begin(home) {
+    if (home) send('view');
+    document.addEventListener('click', quietly(onClick), true);
+    var form = document.querySelector('form[action="/api/enquiry"]');
+    if (form) watchForm(form);
+    if (enquirySubmitted()) reach('enquiry');
+  }
+
   quietly(function () {
+    // First, before anything else: a browser that has opened a preview is
+    // never counted, whatever its other cookies say.
+    if (cookie('henley_ab_skip') !== null) return;
+
     variant = cookie('henley_ab_home');
     if (variant !== 'a' && variant !== 'b') return;
     if (new URLSearchParams(window.location.search).has('ab')) return;
@@ -171,10 +188,14 @@
     var home = marker !== null || window.location.pathname === '/';
     if (home && (marker === null || marker.getAttribute('content') !== variant)) return;
 
-    if (home) send('view');
-    document.addEventListener('click', quietly(onClick), true);
-    var form = document.querySelector('form[action="/api/enquiry"]');
-    if (form) watchForm(form);
-    if (enquirySubmitted()) reach('enquiry');
+    // A prerendered page (the browser's guess at where the visitor is going)
+    // may never be shown: its view, and anything else, waits until it is.
+    if (document.prerendering) {
+      document.addEventListener('prerenderingchange', quietly(function () {
+        begin(home);
+      }), { once: true });
+    } else {
+      begin(home);
+    }
   })();
 })();
