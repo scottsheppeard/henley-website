@@ -131,6 +131,14 @@ Only these changes are intended; `tests/test_export.py` pins them.
   `tel:+61755912111`; Tag Manager counts a click on any `tel:` link as a
   call. `tests/test_landing_enquiry.py` pins all of it. No other page has a
   form, and a page can hold only one (its field ids are fixed).
+- Added after cutover (2026-12-11, edited directly in `site/`): for the home
+  page test (`home-cta`, four weeks from December 2026), the tag
+  `<script src="/ab/home-cta.js" defer></script>` just before `</head>` on
+  `/`, `/contact/`, `/luxury-retirement-living/` and `/thank-you/`, and on `/`
+  the marker `<meta name="henley-ab-home" content="a">`, which tells the
+  tracker which variant the page is. The tracker and the rest of the test are
+  in `replica/experiments/home-cta/`; ending the test removes the tags and
+  the marker with it. `tests/test_home_cta_pages.py` pins where they are.
 - Replaced after cutover (2026-09-24): the Village Comparison Document. The
   23 September 2026 revision is at
   `wp-content/uploads/2026/09/Henley-Form-3-VCD-23-September-2026.pdf` and
