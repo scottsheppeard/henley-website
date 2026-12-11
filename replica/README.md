@@ -139,8 +139,9 @@ went live:
 
 It prints, per side, the visitors who saw the home page, how many of them
 reached a way to enquire (the test's measure) and what they did, then whether
-the difference is reliable yet and, if not, about how many more visitors it
-would take. Without `--ga` it needs no Google libraries, and if Google cannot
+the difference is reliable yet and, if not, which way it leans, what the
+numbers say about B doubling A's rate, or about how many more visitors it
+would take to tell. Without `--ga` it needs no Google libraries, and if Google cannot
 be reached it says so and reports the log alone. It counts from the start of
 `--since` in Brisbane time, only visitors who saw the home page, and leaves
 out robots and visitors seen on both sides.

@@ -337,31 +337,64 @@ def _percent(rate: float) -> str:
     return f"{100 * rate:.1f}%"
 
 
-def _points(difference: float) -> str:
-    return f"{100 * difference:+.1f} points"
+def _in_points(share: float) -> float:
+    """A share as percentage points, rounded as printed: the sentences reason
+    from the numbers the reader sees, so they cannot disagree with them."""
+    return float(f"{100 * share:.1f}")
+
+
+def _points(points: float) -> str:
+    return f"{points:+.1f} points"
+
+
+def _interval(reached_a: int, seen_a: int, reached_b: int, seen_b: int) -> tuple[float, float]:
+    """The 95% interval for B minus A, in points, as printed."""
+    low, high = difference_interval(reached_a, seen_a, reached_b, seen_b)
+    return _in_points(low), _in_points(high)
 
 
 def _p(p: float) -> str:
-    return "less than 0.001" if p < 0.001 else f"{p:.2g}"
+    """p to two figures, or more if two would put it on the other side of
+    0.05 or on it: the verdict draws its line there, and a p shown as "0.05"
+    beside either verdict reads as a mistake."""
+    if p < 0.001:
+        return "less than 0.001"
+    for figures in range(2, 18):
+        shown = f"{p:.{figures}g}"
+        if (float(shown) < 0.05) == (p < 0.05) and (float(shown) != 0.05 or p == 0.05):
+            return shown
+    return repr(p)
 
 
 def conclusion(counts: Tally) -> list[str]:
     """One or two plain sentences for the owner: is there a reliable difference
-    yet, and if not, about how many more visitors it would take to see B
-    doubling A's rate."""
+    yet, and if not, what the numbers say about B doubling A's rate.
+
+    Only Fisher's test names a winner. Everything said about the size of the
+    gap comes from the 95% interval printed above it, which is a little less
+    cautious than Fisher's test: near the line it can leave zero out while p
+    is still over 0.05, and then the verdict is "leaning", not "chance".
+    """
     (reached_a, missed_a), (reached_b, missed_b) = _table(counts)
     seen_a, seen_b = reached_a + missed_a, reached_b + missed_b
     if not seen_a and not seen_b:
         return ["Nothing to report yet: no visitor to the home page has been counted in these dates."]
-    if min(seen_a, seen_b) < MIN_VISITORS:
+    early = min(seen_a, seen_b) < MIN_VISITORS
+    if early:
         verdict = (f"Too early to tell: A has had {_visitors(seen_a)} and B {seen_b}, and a fair "
                    f"comparison needs at least {MIN_VISITORS} on each side.")
-    elif fisher_exact(_table(counts)) >= 0.05:
-        verdict = "No reliable difference yet: the gap between A and B is small enough to be chance."
     else:
-        leader = "B" if reached_b / seen_b > reached_a / seen_a else "A"
-        return [f"{leader} is reliably ahead: a larger share of its visitors reached a way to enquire, "
-                f"and a gap this large is unlikely to be chance."]
+        low, high = _interval(reached_a, seen_a, reached_b, seen_b)
+        if fisher_exact(_table(counts)) < 0.05:
+            leader = "B" if reached_b / seen_b > reached_a / seen_a else "A"
+            return [f"{leader} is reliably ahead: a larger share of its visitors reached a way to enquire, "
+                    f"and a gap this large is unlikely to be chance."]
+        if low > 0 or high < 0:
+            verdict = (f"Not reliable yet, but leaning towards {'B' if low > 0 else 'A'}: a larger share "
+                       f"of its visitors reached a way to enquire, and the gap is nearly, but not quite, "
+                       f"too large to be chance.")
+        else:
+            verdict = "No reliable difference yet: the gap between A and B is small enough to be chance."
     if not seen_a:
         return [verdict]
     if not reached_a:
@@ -372,13 +405,25 @@ def conclusion(counts: Tally) -> list[str]:
     if needed is None:
         return [verdict, f"A's rate is already {_percent(rate)}, half or more, so B cannot double it."]
     needed = max(needed, MIN_VISITORS)
-    goal = f"B doubling A's rate (from {_percent(rate)} to {_percent(2 * rate)})"
+    rates = f"(from {_percent(rate)} to {_percent(2 * rate)})"
+    # B at double A's rate is B ahead by A's rate, in points. Above the whole
+    # interval, a doubling can be called unlikely, and the interval's upper
+    # end is how far ahead B might be. Not while it is too early: the
+    # verdict has just said so.
+    if not early and high < _in_points(rate):
+        unlikely = f"B doubling A's rate {rates} now looks unlikely"
+        if high <= 0:
+            return [verdict, unlikely + "."]
+        return [verdict, f"{unlikely}: if B is better, it is probably by no more than {high:.1f} points."]
     more = needed - min(seen_a, seen_b)
     if more > 0:
-        return [verdict, f"Confirming {goal} would take about {needed} visitors on each side, "
-                         f"so about {more} more."]
-    return [verdict, f"Each side already has the {needed} or so visitors it takes to confirm {goal}, "
-                     f"so if B is better, it is by less than that."]
+        return [verdict, f"Confirming B doubling A's rate {rates} would take about {needed} visitors on "
+                         f"each side, so about {more} more."]
+    # Enough visitors that a doubling would usually have shown, yet the
+    # interval still reaches it: more visitors, not a conclusion.
+    return [verdict, f"Each side has the {needed} or so visitors a doubling of A's rate {rates} usually "
+                     f"takes to show, but the numbers still allow one: B could be up to {high:.1f} points "
+                     f"ahead, so the test needs more visitors to settle it."]
 
 
 ROWS = (
@@ -423,9 +468,10 @@ def results(counts: Tally, analytics: dict | str | None = None) -> list[str]:
     (reached_a, missed_a), (reached_b, missed_b) = _table(counts)
     seen_a, seen_b = reached_a + missed_a, reached_b + missed_b
     if seen_a and seen_b:
-        low, high = difference_interval(reached_a, seen_a, reached_b, seen_b)
+        low, high = _interval(reached_a, seen_a, reached_b, seen_b)
         p = fisher_exact(_table(counts))
-        lines.append(f"B minus A: {_points(reached_b / seen_b - reached_a / seen_a)}, and the true "
+        difference = _in_points(reached_b / seen_b - reached_a / seen_a)
+        lines.append(f"B minus A: {_points(difference)}, and the true "
                      f"difference is likely between {_points(low)} and {_points(high)} (95% interval).")
         lines.append(f"Chance of a gap at least this large if A and B were really the same: p = {_p(p)} "
                      f"(Fisher's exact test, two-sided).")
