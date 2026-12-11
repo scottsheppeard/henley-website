@@ -106,6 +106,15 @@ routes["/robots.txt"] = (200, "text/plain; charset=utf-8",
 for document in manifest["documents"]:
     routes[document["path"]] = (200, "application/pdf", PDF, LONG_CACHE)
     routes[document["alias"]] = (200, "application/pdf", PDF, REVALIDATE)
+    # A superseded revision is still on disk (some are preserved samples
+    # below) but answers 301 with the stable address, as nginx does from
+    # deploy/superseded-documents.conf. A redirect is answered first.
+    for path in document.get("superseded", []):
+        moves[path] = document["alias"]
+
+CURRENT_VCD = next(d["path"] for d in manifest["documents"]
+                   if d["alias"] == "/documents/village-comparison-document.pdf")
+OLD_VCD = "/wp-content/uploads/2026/03/Henley-Form-3-VCD-March-2026-.pdf"
 
 IMAGES = {".png": (b"\x89PNG\r\n\x1a\n", "image/png"), ".jpg": (b"\xff\xd8\xff", "image/jpeg"),
           ".jpeg": (b"\xff\xd8\xff", "image/jpeg"), ".svg": (b"<svg/>", "image/svg+xml")}
@@ -142,7 +151,17 @@ elif BREAK == "html-for-signature-image":
     routes["/wp-content/uploads/branding/Facebook.png"] = (
         200, "text/html; charset=utf-8", page("/404/", canonical="/"), None)
 elif BREAK == "missing-dated-pdf":
-    del routes["/wp-content/uploads/2023/05/Henley-Form-3-VCD-17-Jan-2023.pdf"]
+    # The current dated copy, which printed brochures and signatures link.
+    del routes[CURRENT_VCD]
+elif BREAK == "superseded-served":
+    # The line for a superseded revision is missing from
+    # superseded-documents.conf, so the old fees are served again.
+    del moves[OLD_VCD]
+    routes[OLD_VCD] = (200, "application/pdf", PDF, LONG_CACHE)
+elif BREAK == "superseded-to-dated-copy":
+    # Sent to today's dated file rather than the stable address: right until
+    # the next revision, then one more superseded copy.
+    moves[OLD_VCD] = CURRENT_VCD
 elif BREAK == "broken-redirect":
     # The Location is exactly what redirects.json promises. The destination is
     # not there. A header-only check calls this a pass.
@@ -297,7 +316,9 @@ expect_failure missing-news-page-2     '/news/page/2/'
 expect_failure missing-document        '/documents/village-comparison-document.pdf'
 expect_failure missing-signature-image '/wp-content/uploads/branding/Facebook.png'
 expect_failure html-for-signature-image 'not an image'
-expect_failure missing-dated-pdf       'Henley-Form-3-VCD-17-Jan-2023.pdf'
+expect_failure missing-dated-pdf       '(dated) — expected 200, got 404'
+expect_failure superseded-served       'March-2026-.pdf (superseded) — expected 301, got 200'
+expect_failure superseded-to-dated-copy 'expected /documents/village-comparison-document.pdf'
 expect_failure broken-redirect         'ends 404'
 expect_failure redirect-loop           'redirect loop'
 expect_failure offsite-redirect        'off-origin'

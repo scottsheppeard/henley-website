@@ -303,11 +303,21 @@ def expect_ok(path, want_status, label, want_target=None, check_content=True):
 # Staff email signatures and the dated document revisions. The manifest keeps
 # the globs; the samples are what the production log showed being requested.
 # Sample mode skips them: they are a cutover requirement, not a design one.
+#
+# A superseded document revision is still a preserved file on disk, but since
+# 11 December 2026 it answers 301 with its document's stable address
+# (deploy/superseded-documents.conf). Its sample is satisfied by that
+# redirect, which the documents section below asserts.
+superseded = {path: document["alias"] for document in manifest["documents"]
+              for path in document.get("superseded", [])}
 preserved = manifest.get("preserved", [])
 if strict:
     print(f"\npreserved files ({sum(len(p['samples']) for p in preserved)} samples from {len(preserved)} globs):")
     for entry in preserved:
         for path in entry["samples"]:
+            if path in superseded:
+                print(f"  ...  {path}  (superseded; its redirect is checked below)")
+                continue
             expect_ok(path, 200, f"{path} (preserved)")
 
 # ── Index the redirect rules, so a manifest URL covered by one is satisfied ───
@@ -382,8 +392,23 @@ for entry in manifest["extra_urls"]:
         record(False, path, f"unknown expectation {want!r} in the manifest")
 
 # ── Documents, at both their addresses ──────────────────────────────────────
-print(f"\ndocuments ({len(manifest['documents'])} x 2 addresses):")
+print(f"\ndocuments ({len(manifest['documents'])} x 2 addresses, "
+      f"and {len(superseded)} superseded revisions):")
 for document in manifest["documents"]:
+    # Every earlier revision answers 301 with the stable address, never the
+    # old fees, and the stable address has to arrive at a PDF.
+    for path in document.get("superseded", []):
+        if strict:
+            expect_ok(path, 301, f"{path} (superseded)", document["alias"])
+            continue
+        response = Fetch(path)
+        if response.error:
+            record(False, path, f"request failed: {response.error}")
+        elif response.status == "301" and response.same_origin_path() == document["alias"]:
+            passed += 1
+        else:
+            outstanding(path, f"{response.status}")
+
     for label, path in (("dated", document["path"]), ("alias", document["alias"])):
         if not strict and path not in SAMPLE:
             response = Fetch(path)

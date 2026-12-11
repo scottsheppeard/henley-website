@@ -21,7 +21,7 @@ RUN rm -f /etc/nginx/conf.d/default.conf \
  && chown -R nginx:nginx /var/cache/nginx
 
 COPY deploy/nginx.replica.conf /etc/nginx/nginx.conf
-COPY deploy/redirects.conf deploy/redirects-map.conf /etc/nginx/conf.d/
+COPY deploy/redirects.conf deploy/redirects-map.conf deploy/superseded-documents.conf /etc/nginx/conf.d/
 COPY deploy/security-headers.replica.conf /etc/nginx/conf.d/security-headers.conf
 COPY deploy/robots-tag.${SITE_ENV}.conf /etc/nginx/conf.d/robots-tag.conf
 COPY deploy/training.conf /etc/nginx/conf.d/training.conf

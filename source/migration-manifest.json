@@ -588,7 +588,16 @@
       "linked_from": [
         "/supported-living/"
       ],
-      "note": "Dated file stays immutable and long-cached; the alias always points at the current revision and must revalidate."
+      "note": "Dated file stays immutable and long-cached; the alias always points at the current revision and must revalidate.",
+      "superseded": [
+        "/wp-content/uploads/2023/05/the-henley-schedule-of-fees_202301.pdf",
+        "/wp-content/uploads/2023/07/SCHEDULE-OF-FEES-Henley-Care-1-July-2023-Final-1.pdf",
+        "/wp-content/uploads/2023/11/SCHEDULE-OF-FEES-Henley-Care-1-Nov-2023-Final.pdf",
+        "/wp-content/uploads/2024/07/SCHEDULE-OF-FEES-Henley-Care-1-July-2024.pdf",
+        "/wp-content/uploads/2025/01/SCHEDULE-OF-FEES-Henley-Care-1-January-2025.pdf",
+        "/wp-content/uploads/2025/07/SCHEDULE-OF-FEES-Henley-Care-1-July-2025.pdf",
+        "/wp-content/uploads/2026/01/SCHEDULE-OF-FEES-Henley-Care-1-November-2025.pdf"
+      ]
     },
     {
       "path": "/wp-content/uploads/2026/09/Henley-Form-3-VCD-23-September-2026.pdf",
@@ -596,7 +605,18 @@
       "linked_from": [
         "/"
       ],
-      "note": "Dated file stays immutable and long-cached; the alias always points at the current revision and must revalidate."
+      "note": "Dated file stays immutable and long-cached; the alias always points at the current revision and must revalidate.",
+      "superseded": [
+        "/wp-content/uploads/2023/05/Henley-Form-3-VCD-17-Jan-2023.pdf",
+        "/wp-content/uploads/2023/07/Henley-Form-3-VCD-1-July-2023.pdf",
+        "/wp-content/uploads/2023/08/Henley-Form-3-VCD-August-2023.pdf",
+        "/wp-content/uploads/2024/06/Henley-Form-3-VCD-1-July-2024-updated-form.pdf",
+        "/wp-content/uploads/2025/07/Henley-Form-3-VCD-1-July-2025.pdf",
+        "/wp-content/uploads/2025/07/Henley-Form-3-VCD-1-Updated-July-2025.pdf",
+        "/wp-content/uploads/2026/02/Henley-Form-3-VCD-1-January-2026.pdf",
+        "/wp-content/uploads/2026/03/Henley-Form-3-VCD-March-2026-.pdf",
+        "/wp-content/uploads/2026/08/Henley-Form-3-VCD-1-July-2026.pdf"
+      ]
     }
   ],
   "preserved": [
@@ -612,7 +632,7 @@
     },
     {
       "glob": "wp-content/uploads/*/*/*.pdf",
-      "reason": "Every dated Schedule of Fees and Village Comparison Document revision. Old emails, search results and third-party sites link the superseded ones: about 110 requests in the month to 2026-09-17. The two current revisions are also the aliased documents above.",
+      "reason": "Every dated Schedule of Fees and Village Comparison Document revision. Old emails, search results and third-party sites link the superseded ones: about 110 requests in the month to 2026-09-17. The two current revisions are also the aliased documents above. Since 11 December 2026 (Scott) the superseded ones are kept here but not served: each answers 301 to its document's alias (the documents' \"superseded\" lists, deploy/superseded-documents.conf).",
       "samples": [
         "/wp-content/uploads/2026/03/Henley-Form-3-VCD-March-2026-.pdf",
         "/wp-content/uploads/2026/02/Henley-Form-3-VCD-1-January-2026.pdf",

@@ -70,9 +70,14 @@ rather than buried among legal links. Recommended:
 **Currency.** The document on the live site is correct as at 23 September
 2026 (published 2026-09-24, replacing the 1 July 2026 revision) and uses the
 approved form version V10 (June 2025), the same version other Queensland
-operators are publishing in 2026. Ten earlier revisions exist in the uploads
-back to January 2023; they stay reachable at their dated paths but nothing
-should link to them.
+operators are publishing in 2026. Nine earlier revisions exist in the uploads
+back to January 2023. Since 11 December 2026 (Scott) they are no longer
+served: each dated path answers 301 with
+`/documents/village-comparison-document.pdf`, so a person, search engine or
+AI assistant holding an old link gets the current document, never superseded
+fees. The same applies to superseded Schedules of Fees, which go to
+`/documents/schedule-of-fees.pdf`. The files stay on disk; the list is
+`deploy/superseded-documents.conf`.
 
 **Ownership.** Amending the VCD, notifying the chief executive and the annual
 refresh are the operator's obligations, not the website's. The website's job
