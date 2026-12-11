@@ -9,9 +9,11 @@ only ways to it.
 
 Every figure on it was transcribed from the Village Comparison Document
 correct as at 23 September 2026 and the Schedule of Fees dated 1 July 2026.
-Three things keep it honest:
+Four things keep it honest:
 
 - FIGURES below pin them, and the page must show each.
+- CORRECTED pins the wording that said more than the document until the
+  review of 11 December 2026, each sentence with the VCD item it rests on.
 - The freshness pin fails as soon as the file behind either stable address
   changes, and says what to re-check.
 - The cross-check reads the two PDFs' text and finds every dollar amount on
@@ -41,6 +43,7 @@ SITE = ROOT / "replica" / "site"
 PAGE = SITE / "at-a-glance" / "index.html"
 DISCLAIMER = SITE / "disclaimer" / "index.html"
 SITEMAP = SITE / "sitemap-pages.xml"
+SITEMAP_INDEX = SITE / "sitemap-index.xml"
 VARIANT_B = ROOT / "replica" / "experiments" / "home-cta" / "b.html"
 MANIFEST = ROOT / "replica" / "manifest.json"
 VCD = SITE / "documents" / "village-comparison-document.pdf"
@@ -74,7 +77,8 @@ KEY_FACTS = {
     "What it is": "A retirement village under Queensland's Retirement Villages Act 1999",
     "Apartments": "110: 89 independent living apartments with one to four bedrooms, "
                   "and 21 serviced studio apartments",
-    "Building": "25 levels, fully completed (construction began in 2008)",
+    "Building": "25 levels, completed (construction began in 2008). Works to enlarge the bistro's "
+                "seating area and add an ambulance bay at the entrance are expected to finish in May 2027.",
     "Minimum age": "70",
     "How you own it": "A lease or a licence to live in the apartment, not freehold title",
     "Entry price": "$590,000 to $4,500,000",
@@ -118,7 +122,7 @@ FIGURES = [
     "a transmission payment (currently $7,000)",
     "16 apartments were resold and 10 were vacant",
     "the average time to sell an apartment was three months",
-    "14 days after the apartment is resold",
+    "14 days after the sale of your right to live in the apartment settles",
     "18 months after your right to live there ends",
     "at least 70 years old",
     "up to four weeks in any 12 months",
@@ -137,6 +141,51 @@ FIGURES = [
     "about a 300 metre walk",
     "Village Comparison Document, correct as at 23 September 2026",
     "Schedule of Fees for care, dated 1 July 2026",
+]
+
+# ── Wording that must say no more than the document ──────────────────────────
+#
+# The supervisor's first copy said more than the Village Comparison Document
+# in eight places; the reviewer's corrections (11 December 2026) are pinned
+# here, each with the VCD item it rests on and the section it is in. The old
+# wording must not come back.
+CORRECTED = {
+    "5.1 and 5.2": ("Key facts",
+                    "25 levels, completed (construction began in 2008). Works to enlarge the bistro's "
+                    "seating area and add an ambulance bay at the entrance are expected to finish in "
+                    "May 2027."),
+    "Part 10, before 10.1": ("What are the weekly fees?",
+                             "a contribution to the maintenance reserve fund, which pays for maintaining "
+                             "and repairing (but not replacing) the village's capital items, such as the "
+                             "shared facilities and the swimming pool."),
+    "7.1": ("What are the weekly fees?", "staff, gardens, pest control in the shared areas, security,"),
+    "12.1": ("What do you pay when you leave?",
+             "returning the apartment to the condition it was in when you moved in, apart from fair "
+             "wear and tear and any changes made with the operator's agreement. You do not pay for "
+             "renovating the apartment."),
+    "14.2": ("What do you pay when you leave?",
+             "By law it must be paid by the earliest of: the date in your contract; 14 days after the "
+             "sale of your right to live in the apartment settles, whether to the next resident or to "
+             "the operator; or 18 months after your right to live there ends, even if the apartment "
+             "has not been resold (unless a tribunal gives the operator more time). If a resident has "
+             "died, the operator may ask to see probate or letters of administration before paying."),
+    "17.2": ("Who can live here?", "Pets need the village's consent, which it may give or refuse."),
+    "6.1": ("What is on site?", "Sky Deck with a bowling green and a community garden"),
+    "More information (page 2)": (
+        "Before you decide",
+        "and your residence contract with its attachments for at least 21 days before you sign (you "
+        "can waive this period if you get legal advice from a Queensland lawyer)."),
+}
+SUPERSEDED_WORDING = [
+    "fully completed",
+    "repairing the building and shared facilities",
+    "gardens, pest control, security",
+    "apart from fair wear and tear. You do not pay",
+    "14 days after the apartment is resold",
+    "Pets are welcome",
+    "Rooftop",
+    "your residence contract for at least 21 days",
+    "you can shorten this",
 ]
 
 H2 = [
@@ -365,6 +414,59 @@ def test_one_style_block_and_every_rule_is_scoped_to_the_page():
     assert "henley-facts-css" not in _main()
 
 
+def _css_rules() -> list[tuple[str, list[str], dict[str, str]]]:
+    """(the @media it is in, or "", its selectors, its declarations) for each rule."""
+    (css,) = re.findall(r'<style id="henley-facts-css">(.*?)</style>', _head(), re.S)
+    css = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
+    rules, media = [], ""
+    for match in re.finditer(r"([^{}]+)\{([^{}]*)\}|(@media[^{]+)\{|\}", css):
+        if match.group(3):
+            media = match.group(3).strip()
+        elif match.group(1) is None:
+            media = ""
+        else:
+            declarations = dict(part.split(":", 1) for part in match.group(2).split(";") if ":" in part)
+            rules.append((media, [s.strip() for s in match.group(1).split(",")],
+                          {name.strip(): value.strip() for name, value in declarations.items()}))
+    return rules
+
+
+def _contrast_on_white(colour: str) -> float:
+    def luminance(hex_colour: str) -> float:
+        channels = [int(hex_colour[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+        linear = [c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4 for c in channels]
+        return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
+    return 1.05 / (luminance(colour) + 0.05)
+
+
+def test_the_closing_note_links_meet_4_5_to_1_and_stay_underlined():
+    # The note is 17px, so its links are not large text even in bold: they
+    # need 4.5:1 on white, in every state. The site's blue (#507CAB) is about
+    # 4.36:1, so the note's links use a darker shade of it.
+    note_rules = [(selectors, declarations) for media, selectors, declarations in _css_rules()
+                  if any(".henley-facts-note a" in s for s in selectors)]
+    assert note_rules
+    states = {s.split(".henley-facts-note a", 1)[1] for selectors, _ in note_rules for s in selectors
+              if ".henley-facts-note a" in s}
+    assert {"", ":hover"} <= states, states
+    for selectors, declarations in note_rules:
+        assert re.fullmatch(r"#[0-9A-Fa-f]{6}", declarations.get("color", "")), selectors
+        assert _contrast_on_white(declarations["color"]) >= 4.5, (selectors, declarations["color"])
+        assert declarations.get("text-decoration", "underline").startswith("underline"), selectors
+    (links,) = [d for _, selectors, d in _css_rules() if selectors == [".henley-facts-page a"]]
+    assert links["text-decoration"] == "underline"
+    note = _main()[_main().index('<p class="henley-facts-note">'):]
+    assert len(_links(note)) == 2
+
+
+def test_on_a_phone_the_text_lines_up_with_the_logo():
+    # The site header insets its logo 20px on a phone; the page's column does too.
+    (phone,) = [d for media, selectors, d in _css_rules()
+                if media == "@media (max-width:640px)" and selectors == [".henley-facts-page"]]
+    top, sides, bottom = phone["padding"].split()
+    assert sides == "20px"
+
+
 def test_the_village_comparison_document_is_linked_prominently_under_the_lead():
     # Section 74(6) of the Retirement Villages Act 1999 (Qld): the link must
     # appear prominently on every page with marketing material for the village.
@@ -446,10 +548,20 @@ def test_the_pages_sitemap_lists_it_like_its_neighbours():
     assert locs.count(URL) == 1 and len(locs) == 12
 
 
+def test_the_sitemap_index_says_the_pages_sitemap_changed_when_the_page_was_added():
+    ns = {"s": "http://www.sitemaps.org/schemas/sitemap/0.9"}
+    index = ET.fromstring(SITEMAP_INDEX.read_bytes())
+    lastmods = {entry.findtext("s:loc", namespaces=ns): entry.findtext("s:lastmod", namespaces=ns)
+                for entry in index.findall("s:sitemap", ns)}
+    assert lastmods["https://thehenley.com.au/sitemap-pages.xml"] == MODIFIED
+    assert lastmods["https://thehenley.com.au/sitemap-posts.xml"] == "2023-07-04T01:21:21+00:00"
+
+
 def test_the_manifest_records_the_page():
     entries = {entry["file"]: entry for entry in json.loads(MANIFEST.read_text())["files"]}
     for name, kind, url in (("at-a-glance/index.html", "page", URL),
-                            ("sitemap-pages.xml", "sitemap", "https://thehenley.com.au/page-sitemap.xml")):
+                            ("sitemap-pages.xml", "sitemap", "https://thehenley.com.au/page-sitemap.xml"),
+                            ("sitemap-index.xml", "sitemap", "https://thehenley.com.au/sitemap_index.xml")):
         raw = (SITE / name).read_bytes()
         assert entries[name]["kind"] == kind and entries[name]["url"] == url, name
         assert entries[name]["bytes"] == len(raw), name
@@ -493,6 +605,14 @@ def test_every_other_figure_is_on_the_page():
     for figure in FIGURES:
         assert figure in text, figure
     assert LEAD in text
+
+
+def test_the_corrected_wording_is_in_its_section_and_the_old_wording_is_gone():
+    for item, (heading, sentence) in CORRECTED.items():
+        assert sentence in _text(_section(heading)), item
+    text = _text(_main())
+    for old in SUPERSEDED_WORDING:
+        assert old not in text, old
 
 
 # ── Still the current documents ──────────────────────────────────────────────

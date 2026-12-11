@@ -39,8 +39,8 @@
       "file": "at-a-glance/index.html",
       "url": "https://thehenley.com.au/at-a-glance/",
       "kind": "page",
-      "bytes": 76695,
-      "sha256": "1bd4f21b08ec341bdd72981f81340e9b83a5cbedcf3d86c11f79ab39b3db5aed"
+      "bytes": 77330,
+      "sha256": "3c48cabbe6998a68ec2acecc9a293ce3b3e734a6d39c0db8307ecd2e8177395b"
     },
     {
       "file": "contact/index.html",
@@ -208,7 +208,7 @@
       "url": "https://thehenley.com.au/sitemap_index.xml",
       "kind": "sitemap",
       "bytes": 531,
-      "sha256": "b45f7bfcc5580677b0fee71e5da9cc0de1b95e8b46e59501985348c8f82bcfba"
+      "sha256": "bf90a4d8b19a03684854190652b8d079a4b5c97a93412de37e6844eb819b3231"
     },
     {
       "file": "sitemap-pages.xml",
