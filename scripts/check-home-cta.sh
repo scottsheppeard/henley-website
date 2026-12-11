@@ -6,8 +6,10 @@
 # the visitors to / today's home page (A) and half the same page with a
 # call-to-action band (B). The server does the split, keeps each visitor on
 # their side with the henley_ab_home cookie, and gives each a visitor id,
-# henley_ab_id, that the tracker reports with. Traffic is small, so a visitor
-# counted on the wrong side, or twice, matters. This checks every rule the
+# henley_ab_id, that the tracker reports with. A preview (/?ab=a, /?ab=b)
+# sets henley_ab_skip instead, and the tracker never counts that browser
+# again. Traffic is small, so a visitor counted on the wrong side, or twice,
+# or a member of staff counted at all, matters. This checks every rule the
 # server has to keep (deploy/experiment-home-cta.conf and replica/README.md,
 # "The home page test (December 2026)") against a deployment:
 #
@@ -34,6 +36,8 @@ trap 'rm -rf "$TMP"' EXIT
 # The attributes every cookie of the test is set with: 35 days, the four weeks
 # and a margin; not HttpOnly, because the tracker reads them.
 ATTRIBUTES='Path=/; Max-Age=3024000; Secure; SameSite=Lax'
+# What a preview sets, and the only cookie it sets.
+SKIP_COOKIE="henley_ab_skip=1; $ATTRIBUTES"
 # Both variants share the one address, so a browser must ask every time and a
 # shared cache must never hand one visitor's variant to another.
 PAGE_CACHE='private, max-age=0, must-revalidate'
@@ -115,6 +119,11 @@ security_differences() {
 
 is_hex32() { [[ "$1" =~ ^[0-9a-f]{32}$ ]]; }
 
+# answered <status>: whether the server answered at all. fetch gives 000 when
+# curl got no answer, and a check that only asks for "not 200", or for no
+# cookie, must not pass on a request that never arrived.
+answered() { [[ "$1" =~ ^[1-5][0-9][0-9]$ ]]; }
+
 echo "Home page test (home-cta) on $BASE"
 
 # ── Every other page, which the home page's headers are measured against ────
@@ -126,8 +135,8 @@ for path in /contact/ /luxury-retirement-living/; do
   [[ "$status" == "200" && "$cache" == "public, max-age=0, must-revalidate" ]] \
     && pass "$path still answers 200 with Cache-Control: $cache" \
     || fail "$path answered $status with Cache-Control '$cache', expected 200 and 'public, max-age=0, must-revalidate'"
-  [[ -z "$(cookies "$name")" ]] && pass "$path sets no cookie" \
-    || fail "$path sets a cookie: $(cookies "$name" | tr '\n' ' ')"
+  [[ "$status" == "200" && -z "$(cookies "$name")" ]] && pass "$path sets no cookie" \
+    || fail "$path answered $status and set '$(cookies "$name" | tr '\n' ' ')', expected 200 and no cookie"
 done
 [[ -n "$(header contact content-security-policy)" ]] \
   && pass "/contact/ sends a Content-Security-Policy to compare with" \
@@ -179,12 +188,12 @@ for v in a b; do
   for _ in $(seq 1 10); do
     status="$(fetch stick / -H "Cookie: henley_ab_home=$v; henley_ab_id=$KNOWN_ID")"
     [[ "$status" == "200" && "$(marker stick)" == "$v" ]] || wrong=$((wrong + 1))
-    [[ -z "$(cookies stick)" ]] || set_any=$((set_any + 1))
+    [[ "$status" == "200" && -z "$(cookies stick)" ]] || set_any=$((set_any + 1))
   done
   ((wrong == 0)) && pass "cookie $v and a visitor id: all 10 requests answered $v" \
     || fail "cookie $v and a visitor id: $wrong of 10 requests did not answer $v"
   ((set_any == 0)) && pass "cookie $v and a visitor id: none of the 10 sent Set-Cookie" \
-    || fail "cookie $v and a visitor id: $set_any of 10 sent Set-Cookie"
+    || fail "cookie $v and a visitor id: $set_any of 10 sent Set-Cookie or did not answer 200"
 done
 
 # ── The visitor id ──────────────────────────────────────────────────────────
@@ -210,9 +219,9 @@ for kept in "$KNOWN_ID" 0123456789abcdef0123456789abcdef; do
   [[ "$status" == "200" && -n "$served" && "$(set_cookie keep henley_ab_home)" == "$served" ]] \
     && pass "a valid id ($kept) without a variant: given $served, and the cookie says so" \
     || fail "a valid id ($kept) without a variant: answered $status, variant '$served', Set-Cookie '$(cookies keep | tr '\n' ' ')'"
-  [[ -z "$(set_cookie keep henley_ab_id)" ]] \
+  [[ "$status" == "200" && -z "$(set_cookie keep henley_ab_id)" ]] \
     && pass "a valid id ($kept) without a variant: the id is kept, not set again" \
-    || fail "a valid id ($kept) without a variant: henley_ab_id was set again"
+    || fail "a valid id ($kept) without a variant: answered $status, Set-Cookie '$(cookies keep | tr '\n' ' ')', expected 200 and no henley_ab_id"
 done
 
 for invalid in short-id 'Zk3_x-9QpLm2Ab7cQ1w2E3.' 0123456789abcdef0123456789abcdef0; do
@@ -237,15 +246,18 @@ for nonsense in c A ab ''; do
 done
 
 # ── The preview, and query strings that are not one ─────────────────────────
+#
+# A preview sets henley_ab_skip and nothing else: neither the variant nor the
+# id. The tracker then never counts that browser again, on any page.
 echo
 # preview <path> <cookie header or empty> <expected variant> <what it is>
 preview() {
   local args=()
   [[ -n "$2" ]] && args=(-H "Cookie: $2")
   status="$(fetch preview "$1" "${args[@]}")"
-  [[ "$status" == "200" && "$(marker preview)" == "$3" && -z "$(cookies preview)" ]] \
-    && pass "$1 $4: answered $3 and set no cookie" \
-    || fail "$1 $4: answered $status, variant '$(marker preview)', Set-Cookie '$(cookies preview | tr '\n' ' ')', expected $3 and none"
+  [[ "$status" == "200" && "$(marker preview)" == "$3" && "$(cookies preview)" == "$SKIP_COOKIE" ]] \
+    && pass "$1 $4: answered $3 and set only henley_ab_skip=1, with exactly the test's attributes" \
+    || fail "$1 $4: answered $status, variant '$(marker preview)', Set-Cookie '$(cookies preview | tr '\n' ' ')', expected $3 and '$SKIP_COOKIE' alone"
 }
 preview '/?ab=a' "henley_ab_home=b; henley_ab_id=$KNOWN_ID" a "with cookie b"
 preview '/?ab=b' "henley_ab_home=a; henley_ab_id=$KNOWN_ID" b "with cookie a"
@@ -253,10 +265,18 @@ preview '/?ab=b' '' b "with no cookies at all"
 preview '/?ab=a' '' a "with no cookies at all"
 preview '/?ab=a' 'henley_ab_home=b' a "with cookie b and no visitor id"
 preview '/?utm_source=check&ab=b' "henley_ab_home=a; henley_ab_id=$KNOWN_ID" b "with cookie a"
-# Not previews: these change nothing.
-preview '/?gclid=check' "henley_ab_home=b; henley_ab_id=$KNOWN_ID" b "(not a preview) with cookie b"
-preview '/?ab=c' "henley_ab_home=b; henley_ab_id=$KNOWN_ID" b "(not a preview) with cookie b"
-preview '/?AB=a' "henley_ab_home=b; henley_ab_id=$KNOWN_ID" b "(not a preview: the tracker's ab is lower case) with cookie b"
+preview '/?ab=b' 'henley_ab_skip=1' b "from a browser already not counted"
+# not_preview <path> <cookie header> <expected variant> <what it is>: these
+# change nothing.
+not_preview() {
+  status="$(fetch notpreview "$1" -H "Cookie: $2")"
+  [[ "$status" == "200" && "$(marker notpreview)" == "$3" && -z "$(cookies notpreview)" ]] \
+    && pass "$1 $4: answered $3 and set no cookie" \
+    || fail "$1 $4: answered $status, variant '$(marker notpreview)', Set-Cookie '$(cookies notpreview | tr '\n' ' ')', expected $3 and none"
+}
+not_preview '/?gclid=check' "henley_ab_home=b; henley_ab_id=$KNOWN_ID" b "(not a preview) with cookie b"
+not_preview '/?ab=c' "henley_ab_home=b; henley_ab_id=$KNOWN_ID" b "(not a preview) with cookie b"
+not_preview '/?AB=a' "henley_ab_home=b; henley_ab_id=$KNOWN_ID" b "(not a preview: the tracker's ab is lower case) with cookie b"
 
 status="$(fetch gclid '/?gclid=check')"
 served="$(marker gclid)"
@@ -264,6 +284,21 @@ served="$(marker gclid)"
   && is_hex32 "$(set_cookie gclid henley_ab_id)" \
   && pass "/?gclid=check with no cookies is split like any visitor: given $served, both cookies set" \
   || fail "/?gclid=check with no cookies: answered $status, variant '$served', Set-Cookie '$(cookies gclid | tr '\n' ' ')'"
+
+# The server does not read henley_ab_skip: only the tracker does. A browser
+# holding it is answered exactly as one without it.
+status="$(fetch skipnew / -H 'Cookie: henley_ab_skip=1')"
+served="$(marker skipnew)"
+[[ "$status" == "200" && -n "$served" && "$(set_cookie skipnew henley_ab_home)" == "$served" \
+   && "$(cookies skipnew | wc -l)" == "2" ]] && is_hex32 "$(set_cookie skipnew henley_ab_id)" \
+  && pass "/ with henley_ab_skip alone is split like any new visitor: given $served, the two cookies set and no other" \
+  || fail "/ with henley_ab_skip alone: answered $status, variant '$served', Set-Cookie '$(cookies skipnew | tr '\n' ' ')'"
+for v in a b; do
+  status="$(fetch skipkept / -H "Cookie: henley_ab_skip=1; henley_ab_home=$v; henley_ab_id=$KNOWN_ID")"
+  [[ "$status" == "200" && "$(marker skipkept)" == "$v" && -z "$(cookies skipkept)" ]] \
+    && pass "/ with henley_ab_skip, cookie $v and an id: answered $v and set no cookie, as without henley_ab_skip" \
+    || fail "/ with henley_ab_skip, cookie $v and an id: answered $status, variant '$(marker skipkept)', Set-Cookie '$(cookies skipkept | tr '\n' ' ')'"
+done
 
 # ── Each variant's own answer, its validator, and its headers ───────────────
 echo
@@ -283,8 +318,9 @@ for name in page_a page_b page_new page_preview; do
   [[ "$(head -1 "$TMP/$name.head" | tr -d '\r')" == HTTP*" 200"* && "$ctype" == text/html* ]] \
     && pass "$what: 200 text/html" || fail "$what: '$(head -1 "$TMP/$name.head" | tr -d '\r')', '$ctype'"
   differs="$(security_differences "$name")"
-  [[ -z "$differs" ]] && pass "$what: the same security headers as /contact/, Content-Security-Policy included" \
-    || fail "$what: these security headers differ from /contact/'s: $differs"
+  [[ -z "$differs" && -n "$(header "$name" content-security-policy)" ]] \
+    && pass "$what: the same security headers as /contact/, Content-Security-Policy included" \
+    || fail "$what: these security headers differ from /contact/'s, or there are none: '$differs'"
   [[ "$(grep -ic '^cache-control:' "$TMP/$name.head")" == "1" && "$(header "$name" cache-control)" == "$PAGE_CACHE" ]] \
     && pass "$what: Cache-Control: $PAGE_CACHE" \
     || fail "$what: Cache-Control is '$(all_values "$name" cache-control)', expected one, '$PAGE_CACHE'"
@@ -295,6 +331,9 @@ done
 [[ -n "$ETAG_A" && -n "$ETAG_B" && "$ETAG_A" != "$ETAG_B" ]] \
   && pass "A and B have different ETags ($ETAG_A, $ETAG_B)" \
   || fail "A's ETag '$ETAG_A' and B's '$ETAG_B' must both exist and differ"
+[[ -n "$MODIFIED_A" && -n "$MODIFIED_B" && "$MODIFIED_A" != "$MODIFIED_B" ]] \
+  && pass "A and B have different Last-Modified ($MODIFIED_A; $MODIFIED_B)" \
+  || fail "A's Last-Modified '$MODIFIED_A' and B's '$MODIFIED_B' must both exist and differ"
 
 # ── HEAD / ─────────────────────────────────────────────────────────────────
 echo
@@ -316,12 +355,14 @@ case "$variant" in a) etag="$ETAG_A" ;; b) etag="$ETAG_B" ;; *) etag="(none)" ;;
 # ── Conditional requests ────────────────────────────────────────────────────
 #
 # Both variants live at one address and must revalidate, so a browser asks
-# with the ETag of whatever copy it holds. A copy of the other variant must
-# never be confirmed with a 304: that would go on showing it.
+# with the ETag of whatever copy it holds, and a client that keeps only the
+# date asks with that. A copy of the other variant must never be confirmed
+# with a 304: that would go on showing it.
 echo
-# conditional <cookie variant> <If-None-Match> <If-Modified-Since or empty> <expected status> <what>
+# conditional <cookie variant> <If-None-Match or empty> <If-Modified-Since or empty> <expected status> <what>
 conditional() {
-  local args=(-H "Cookie: henley_ab_home=$1; henley_ab_id=$KNOWN_ID" -H "If-None-Match: $2")
+  local args=(-H "Cookie: henley_ab_home=$1; henley_ab_id=$KNOWN_ID")
+  [[ -n "$2" ]] && args+=(-H "If-None-Match: $2")
   [[ -n "$3" ]] && args+=(-H "If-Modified-Since: $3")
   status="$(fetch cond / "${args[@]}")"
   if [[ "$4" == "304" ]]; then
@@ -338,6 +379,10 @@ conditional a "$ETAG_A" "" 304 "If-None-Match with A's own ETag"
 # As a browser asks: both validators of the copy it holds.
 conditional b "$ETAG_A" "$MODIFIED_A" 200 "A's ETag and Last-Modified, as a browser holding A sends them"
 conditional b "$ETAG_B" "$MODIFIED_B" 304 "B's own ETag and Last-Modified"
+# The date alone: the image gives B a time of its own, one second after A's.
+conditional b "" "$MODIFIED_A" 200 "only If-Modified-Since, with A's Last-Modified"
+conditional a "" "$MODIFIED_B" 200 "only If-Modified-Since, with B's Last-Modified"
+conditional b "" "$MODIFIED_B" 304 "only If-Modified-Since, with B's own Last-Modified"
 
 # ── Googlebot is a visitor like any other ───────────────────────────────────
 echo
@@ -365,8 +410,9 @@ ctype="$(header tracker content-type)"
 [[ "$(header tracker cache-control)" == "no-cache" ]] && pass "/ab/home-cta.js: Cache-Control: no-cache" \
   || fail "/ab/home-cta.js: Cache-Control is '$(header tracker cache-control)', expected no-cache"
 differs="$(security_differences tracker)"
-[[ -z "$differs" ]] && pass "/ab/home-cta.js: the same security headers as /contact/" \
-  || fail "/ab/home-cta.js: these security headers differ from /contact/'s: $differs"
+[[ -z "$differs" && -n "$(header tracker content-security-policy)" ]] \
+  && pass "/ab/home-cta.js: the same security headers as /contact/" \
+  || fail "/ab/home-cta.js: these security headers differ from /contact/'s, or there are none: '$differs'"
 grep -q "henley_ab_home" "$TMP/tracker.body" && grep -q "/ab/hit" "$TMP/tracker.body" \
   && pass "/ab/home-cta.js is the tracker" || fail "/ab/home-cta.js is not the tracker"
 
@@ -390,7 +436,7 @@ for path in /b.html /experiments/home-cta/b.html /home-cta/b.html /ab/b.html /ab
             /../experiments/home-cta/b.html /%2e%2e/experiments/home-cta/b.html \
             /experiments/home-cta/track.js; do
   status="$(fetch direct "$path" --path-as-is)"
-  if [[ "$status" != "200" ]] && ! grep -q 'data-ab-cta' "$TMP/direct.body" 2>/dev/null \
+  if answered "$status" && [[ "$status" != "200" ]] && ! grep -q 'data-ab-cta' "$TMP/direct.body" 2>/dev/null \
      && [[ -z "$(marker direct)" ]]; then
     pass "$path does not serve the test's files ($status)"
   else

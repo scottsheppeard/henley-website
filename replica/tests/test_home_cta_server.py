@@ -121,13 +121,35 @@ def test_the_image_checks_the_config_after_copying_it():
 def test_the_home_page_serves_a_and_b_from_where_the_image_puts_them():
     home = _locations(_code(SERVER_CONF))["= /"]
     root = re.search(r"^\s*root\s+(\S+);", home, re.M).group(1)
-    file_variable = re.search(r"^\s*try_files\s+(\$\w+)\s+=404;", home, re.M).group(1)
+    # Should B ever be missing from the image, / falls back to A, in this same
+    # location with these headers, rather than to the 404 page.
+    file_variable, fallback = re.search(r"^\s*try_files\s+(\$\w+)\s+(/\S+)\s+=404;", home, re.M).groups()
+    assert root + fallback == f"{WEB_ROOT}/index.html"
     files = _block(_code(HTTP_CONF), r"map\s+\$ab_home_variant\s+" + re.escape(file_variable))
     served = dict(re.findall(r"^\s*([ab])\s+(\S+);", files, re.M))
     assert {variant: root + path for variant, path in served.items()} == {
         "a": f"{WEB_ROOT}/index.html",
         "b": B_IN_IMAGE,
     }
+
+
+def test_the_image_gives_b_a_modification_time_of_its_own():
+    # A and B share one address. A client that revalidates with only
+    # If-Modified-Since would be told 304 for the other variant's copy if the
+    # two had the same time, which a checkout that writes both in one second
+    # makes likely. B's is A's plus one second, set as root before the image
+    # drops to the nginx user, and A's is left alone.
+    lines = DOCKERFILE.read_text(encoding="utf-8").replace("\\\n", " ").splitlines()
+    runs = [n for n, line in enumerate(lines) if line.startswith("RUN ") and "touch" in line]
+    assert len(runs) == 1
+    (run,) = runs
+    command = " ".join(lines[run].split())
+    assert command == (
+        f'RUN touch -d "@$(( $(stat -c %Y {WEB_ROOT}/index.html) + 1 ))" {B_IN_IMAGE}'
+    ), command
+    copy_b = next(n for n, line in enumerate(lines) if line.startswith("COPY ") and "b.html" in line)
+    user = lines.index("USER nginx")
+    assert copy_b < run < user
 
 
 def test_the_tracker_is_served_from_where_the_image_puts_it():
@@ -148,12 +170,41 @@ def test_every_location_that_adds_a_header_includes_the_security_headers():
 
 def test_each_cookie_is_set_with_exactly_the_contracts_attributes():
     code = _code(HTTP_CONF) + _code(SERVER_CONF)
-    cookies = re.findall(r'"(henley_ab_(?:home|id)=[^"]*)"', code)
-    assert sorted(cookie.split("=")[0] for cookie in cookies) == ["henley_ab_home", "henley_ab_id"]
+    cookies = re.findall(r'"(henley_ab_\w+=[^"]*)"', code)
+    assert sorted(cookie.split("=")[0] for cookie in cookies) == ["henley_ab_home", "henley_ab_id", "henley_ab_skip"]
     for cookie in cookies:
         assert cookie == cookie.split(";")[0] + ATTRIBUTES, cookie
     assert "henley_ab_id=$request_id;" in code
+    assert '"henley_ab_skip=1;' in code
     assert "httponly" not in code.lower()
+
+
+def _set_cookie_map(name: str) -> tuple[str, str, str]:
+    """The map that makes the Set-Cookie value for cookie `name`: what it reads,
+    the variable it makes, and its body."""
+    code = _code(HTTP_CONF)
+    for match in re.finditer(r'\bmap\s+("[^"]*"|\S+)\s+(\$\w+)\s*\{', code):
+        body = _body(code, match.end())
+        if f'"{name}=' in body:
+            return match.group(1), match.group(2), body
+    raise AssertionError(f"no map sets {name}")
+
+
+def test_only_a_preview_sets_the_not_counted_cookie_and_then_no_other():
+    # A preview marks the browser as not counted, for the rest of the test;
+    # nothing else may, or ordinary visitors would drop out of it.
+    source, variable, body = _set_cookie_map("henley_ab_skip")
+    assert source == "$ab_home_preview"
+    entries = dict(re.findall(r'^\s*("[^"]*"|\S+)\s+("[^"]*"|\S+);', body, re.M))
+    assert entries.pop("default") == '""'
+    assert list(entries) == ['"~^[ab]$"']
+    # Each of the other two cookies is set only when there is no preview.
+    for name in ("henley_ab_home", "henley_ab_id"):
+        source, _, body = _set_cookie_map(name)
+        assert source.startswith('"$ab_home_preview|'), name
+        assert re.findall(r'^\s*("[^"]*")\s+"henley_ab_', body, re.M) == ['"|"'], name
+    home = _locations(_code(SERVER_CONF))["= /"]
+    assert re.findall(r"^\s*add_header\s+Set-Cookie\s+(\$\w+);", home, re.M).count(variable) == 1
 
 
 def test_no_user_agent_decides_anything():

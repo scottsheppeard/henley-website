@@ -31,9 +31,16 @@ COPY replica/site /usr/share/nginx/html
 COPY public/training /usr/share/nginx/html/training
 # The home page test (four weeks from December 2026): its two conf files, and
 # variant B and the tracker outside the web root, so that only the addresses
-# the conf gives them reach them. Ending the test removes these two lines.
+# the conf gives them reach them. Ending the test removes these three lines.
 COPY deploy/experiment-home-cta.http.conf deploy/experiment-home-cta.conf /etc/nginx/conf.d/
 COPY replica/experiments/home-cta/b.html replica/experiments/home-cta/track.js /usr/share/nginx/experiments/home-cta/
+# A and B share one address, and a client that revalidates with only
+# If-Modified-Since would be told its copy of the other variant is current if
+# the two had the same modification time, which a checkout writing both in
+# the same second makes likely. B's is A's plus one second: the same for the
+# same build context, and A's is left as the checkout made it.
+RUN touch -d "@$(( $(stat -c %Y /usr/share/nginx/html/index.html) + 1 ))" \
+      /usr/share/nginx/experiments/home-cta/b.html
 
 # Fail the build rather than the deploy if the config is malformed. `nginx -t`
 # creates the pid file as root; left behind, the runtime user cannot open it.
