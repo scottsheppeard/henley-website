@@ -85,6 +85,9 @@ img:is([sizes=auto i],[sizes^="auto," i]){contain-intrinsic-size:3000px 1500px}
 .henley-enquiry .henley-enquiry__box label,.henley-enquiry .henley-enquiry__box legend{color:var(--site-primary);}
 .henley-enquiry .henley-enquiry__box .gfield-choice-input+label{font-weight:400;}
 .henley-enquiry .henley-enquiry__box input[type="submit"]{border:1px solid var(--site-accent);}
+/* The form's spam trap. Gravity's stylesheet hides it too; this copy travels with the page, so the
+   field stays hidden if that stylesheet fails to load. */
+.henley-enquiry .gform_validation_container{display:none!important;position:absolute!important;left:-9000px;}
 @media(max-width:1024px){.henley-enquiry .henley-enquiry__box>.elementor-element-populated{padding:30px 30px 30px 30px;}}
 @media(max-width:767px){
 .henley-call{display:block;margin:16px 0 0 0;}

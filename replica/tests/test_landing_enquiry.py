@@ -107,6 +107,16 @@ def test_the_page_loads_the_styles_that_hide_the_spam_trap():
         assert link in page, link
 
 
+def test_the_spam_trap_stays_hidden_when_a_stylesheet_fails_to_load():
+    # Seen on 11 December 2026 in a phone browser whose connection dropped
+    # mid-load: Gravity's stylesheet never arrived and "Company" showed as an
+    # ordinary field. The page's own style block travels with the page, so it
+    # hides the trap as well.
+    page = _read(APARTMENTS)
+    (own,) = re.findall(r"<style id='henley-enquiry-css'>(.*?)</style>", page, re.S)
+    assert re.search(r"\.gform_validation_container\{[^}]*display:none!important", own)
+
+
 def test_book_a_tour_goes_to_the_form_on_the_same_page():
     page = _read(APARTMENTS)
     (href,) = re.findall(
